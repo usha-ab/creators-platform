@@ -1,6 +1,6 @@
 /**
  * Volontärroller. Ett pass har en roll; reglerna (ålder, BankID, avbokning,
- * varningar, matkupong) är desamma för alla. Speglar CHECK-villkoret på
+ * varningar, fri entré) är desamma för alla. Speglar CHECK-villkoret på
  * taxi_shifts.role — en ny roll läggs till på båda ställena.
  */
 export const VOLUNTEER_ROLES = ["taxi_dancer", "instructor", "door_host", "cashier", "dj", "photographer", "helper"] as const;

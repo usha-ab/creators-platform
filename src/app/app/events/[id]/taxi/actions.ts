@@ -11,7 +11,6 @@ import { validateShift } from "@/lib/taxi/rules";
 import { parseRoleLabel, parseVolunteerRole, volunteerRoleAllowed, type VolunteerRole } from "@/lib/taxi/roles";
 import { isCancelled } from "@/lib/entrance/door-link";
 import { stockholmToday } from "@/lib/time";
-import { isValidVoucherCode, voucherScopeId } from "@/lib/taxi/voucher";
 import { approvalScopeKey } from "@/lib/taxi/approvals";
 import { recordShiftPayrollLine } from "@/lib/taxi/record-shift-pay";
 
@@ -138,25 +137,6 @@ export async function organiserCheck(formData: FormData) {
   await recordShiftPayrollLine(signupId).catch((e) => console.error("recordShiftPayrollLine failed:", e));
   revalidatePath(`/app/events/${listingId}/taxi`);
   page(listingId, "checkedIn");
-}
-
-/** Restaurangkoden och taket för matkupongen. Gäller hela serien. */
-export async function setVoucherSettings(formData: FormData) {
-  const listingId = String(formData.get("listingId") ?? "");
-  const { user, evening } = await assertOrganiser(listingId);
-  const code = String(formData.get("code") ?? "").trim();
-  if (!isValidVoucherCode(code)) page(listingId, "voucherCodeInvalid");
-  const maxKr = Number(String(formData.get("maxKr") ?? "").replace(",", "."));
-  if (!Number.isFinite(maxKr) || maxKr < 1 || maxKr > 1000) page(listingId, "voucherMaxInvalid");
-  const { error } = await createAdminClient()
-    .from("volunteer_voucher_settings")
-    .upsert(
-      { scope_id: voucherScopeId(evening), code, max_ore: Math.round(maxKr * 100), updated_by: user.id, updated_at: new Date().toISOString() },
-      { onConflict: "scope_id" },
-    );
-  if (error) throw error;
-  revalidatePath(`/app/events/${listingId}/taxi`);
-  page(listingId, "voucherSaved");
 }
 
 /** Godkänn eller avslå en ansökan. Bara ansökningar i kvällens avgränsning. */

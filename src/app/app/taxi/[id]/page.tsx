@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, HeartHandshake, ShieldCheck, Utensils } from "lucide-react";
+import { ChevronLeft, HeartHandshake, ShieldCheck } from "lucide-react";
 import { ShareEventButton } from "@/components/share-event-button";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DEFAULT_VOUCHER_MAX_ORE, voucherScopeId } from "@/lib/taxi/voucher";
 import { assignmentRoute, type AssignmentRoute } from "@/lib/assignments/route";
 import { shiftNetOre } from "@/lib/taxi/shift-pay";
 import { approvalScopeKey, approvedRoles, type ApprovalStatus } from "@/lib/taxi/approvals";
 import { loadEvening, loadShifts, loadStrikeFacts } from "@/lib/taxi/data";
 import { canCheckIn, dancerEligibility, isLateCancel, strikeStatus, taxiEveningFull, STRIKE_LIMIT, TAXI_MAX_PER_EVENING, type DancerEligibility } from "@/lib/taxi/rules";
 import { BankIdVerifyButton } from "@/app/(dashboard)/dashboard/profile/bankid-verify-button";
-import { signUpForShifts, cancelShift, checkIn, redeemVoucher, applyForRole } from "../actions";
+import { signUpForShifts, cancelShift, checkIn, applyForRole } from "../actions";
 import { shiftRoleName } from "@/lib/taxi/roles";
 import { ConfirmButton, PendingButton, ScrollIntoViewNotice } from "@/components/form-feedback";
 import { volunteerJourney } from "@/lib/taxi/journey";
@@ -25,7 +24,7 @@ const time = (iso: string) =>
 
 /**
  * Taxipass för en kväll, sett av dansaren: villkoren, anmälan, egna pass med
- * in- och utcheckning, och matkupongen. Hit leder länken i inläggen.
+ * incheckning. Hit leder länken i inläggen.
  */
 export default async function TaxiEveningPage(props: {
   params: Promise<{ id: string }>;
@@ -55,32 +54,23 @@ export default async function TaxiEveningPage(props: {
   }[] = [];
   let strikes = 0;
   let suspendedUntil: string | null = null;
-  let voucherAt: string | null = null;
-  const { data: voucherSettings } = await createAdminClient()
-    .from("volunteer_voucher_settings")
-    .select("max_ore")
-    .eq("scope_id", voucherScopeId(evening))
-    .maybeSingle();
-  const voucherMaxKr = Math.round((voucherSettings?.max_ore ?? DEFAULT_VOUCHER_MAX_ORE) / 100);
   let eligibility: DancerEligibility = "bankid";
   let payRoute: AssignmentRoute = "payroll";
   let birthYear: number | null = null;
   let role: "creator" | "venue" | "customer" = "customer";
   if (user) {
     const shiftIds = shifts.map((s) => s.id);
-    const [{ data: rows }, facts, { data: voucher }, { data: profile }] = await Promise.all([
+    const [{ data: rows }, facts, { data: profile }] = await Promise.all([
       shiftIds.length
         ? db.from("taxi_signups").select("id, shift_id, status, checked_in_at, created_at").eq("dancer_id", user.id).in("shift_id", shiftIds)
         : Promise.resolve({ data: [] }),
       loadStrikeFacts(user.id, evening),
-      db.from("taxi_vouchers").select("redeemed_at").eq("listing_id", id).eq("dancer_id", user.id).maybeSingle(),
       db.from("profiles").select("role, bankid_verified_at, bankid_birth_date, is_company, company_verified_at, is_usha_owned_seller").eq("id", user.id).single(),
     ]);
     mine = rows ?? [];
     const st = strikeStatus(facts, now);
     strikes = st.active;
     suspendedUntil = st.suspendedUntil;
-    voucherAt = voucher?.redeemed_at ?? null;
     eligibility = dancerEligibility(
       { bankid_verified_at: profile?.bankid_verified_at ?? null, bankid_birth_date: profile?.bankid_birth_date ?? null },
       evening.event_date,
@@ -123,7 +113,6 @@ export default async function TaxiEveningPage(props: {
       approved.has(s.role) &&
       !(s.role === "taxi_dancer" && taxiFull),
   );
-  const anyCheckedIn = booked.some((m) => m.checked_in_at);
   // Var volontären står: 1 Ansök, 2 Välj pass, 3 Checka in — och nästa steg.
   const journey = volunteerJourney({
     loggedIn: !!user,
@@ -146,8 +135,8 @@ export default async function TaxiEveningPage(props: {
         : t("paidShiftCompany", { pay: Math.round(s.pay_ore / 100) })
       : null;
   const notices = [
-    "signedUp", "cancelled", "cancelledLate", "checkedIn", "voucherRedeemed", "noShift", "mustAccept",
-    "notFound", "overlap", "notApproved", "applicationSent", "applicationExists", "applicationDeclined", "eveningFull", "bankid", "bankidAgain", "age", "blocked", "closed", "full", "checkInClosed", "voucherNeedsCheckIn", "voucherNoCode", "voucherWrongCode", "voucherBadAmount", "voucherTooManyTries",
+    "signedUp", "cancelled", "cancelledLate", "checkedIn", "noShift", "mustAccept",
+    "notFound", "overlap", "notApproved", "applicationSent", "applicationExists", "applicationDeclined", "eveningFull", "bankid", "bankidAgain", "age", "blocked", "closed", "full", "checkInClosed",
   ];
   const btn = "rounded-lg px-3 py-1.5 text-xs font-bold";
   const gold = `${btn} bg-gradient-to-r from-[var(--usha-gold)] to-[var(--usha-accent)] text-black`;
@@ -238,35 +227,6 @@ export default async function TaxiEveningPage(props: {
               );
             })}
           </div>
-        </section>
-      )}
-
-      {user && anyCheckedIn && (
-        <section className="mt-6 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold">
-            <Utensils size={16} className="text-[var(--usha-gold)]" />
-            {t("voucherTitle")}
-          </p>
-          {voucherAt ? (
-            <p className="mt-1 text-[var(--usha-muted)]">{t("voucherRedeemedAt", { time: time(voucherAt) })}</p>
-          ) : (
-            <form action={redeemVoucher} className="mt-2 space-y-2">
-              <input type="hidden" name="listingId" value={id} />
-              <p className="text-[var(--usha-muted)]">{t("voucherHint")}</p>
-              {/* Fylls i av restaurangens personal, inte av volontären. */}
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-xs text-[var(--usha-muted)]">
-                  {t("voucherAmountLabel", { max: voucherMaxKr })}
-                  <input name="amount" inputMode="decimal" required defaultValue={voucherMaxKr} className="rounded-lg border border-[var(--usha-border)] bg-[var(--usha-black)] px-3 py-2 text-sm" />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-[var(--usha-muted)]">
-                  {t("voucherCodeLabel")}
-                  <input name="code" type="password" inputMode="numeric" autoComplete="off" required maxLength={6} className="rounded-lg border border-[var(--usha-border)] bg-[var(--usha-black)] px-3 py-2 text-sm" />
-                </label>
-              </div>
-              <button className={gold}>{t("voucherRedeem")}</button>
-            </form>
-          )}
         </section>
       )}
 

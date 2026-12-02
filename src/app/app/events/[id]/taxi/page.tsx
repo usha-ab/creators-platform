@@ -5,7 +5,6 @@ import { ChevronLeft, HeartHandshake } from "lucide-react";
 import { ShareEventButton } from "@/components/share-event-button";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DEFAULT_VOUCHER_MAX_ORE, voucherScopeId } from "@/lib/taxi/voucher";
 import { approvalScopeKey } from "@/lib/taxi/approvals";
 import { rankWishes, DJ_WISH_GOAL } from "@/lib/taxi/dj-wishes";
 import { loadDjWishes } from "@/lib/taxi/dj-wishes-data";
@@ -14,7 +13,7 @@ import { loadEvening, loadShifts, loadStrikeFacts } from "@/lib/taxi/data";
 import { isStrike, strikeStatus, TAXI_WINDOW, STRIKE_LIMIT, type StrikeStatus, TAXI_MAX_PER_EVENING } from "@/lib/taxi/rules";
 import { DEFAULT_CAPACITY, ROLE_LABEL_MAX, VOLUNTEER_ROLES, shiftRoleName } from "@/lib/taxi/roles";
 import { PendingButton } from "@/components/form-feedback";
-import { createShift, deleteShift, organiserCheck, setVoucherSettings, decideApplication, setDjWishStatus } from "./actions";
+import { createShift, deleteShift, organiserCheck, decideApplication, setDjWishStatus } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +22,9 @@ const time = (iso: string) =>
 
 /**
  * Arrangörens vy av taxipassen en kväll: lägga upp pass, se vem som anmält
- * sig, vem som checkat in och ut, vem som fullföljt, samtycke till bilder,
- * matkupongen och varningar.
+ * sig, vem som checkat in och ut, vem som fullföljt, samtycke till bilder
+ * och varningar. (Matkupongen är borttagen 2026-12-02: taxipass ger bara fri
+ * entré. Gamla inlösningar ligger kvar i taxi_vouchers.)
  */
 export default async function EventTaxiPage(props: {
   params: Promise<{ id: string }>;
@@ -45,27 +45,18 @@ export default async function EventTaxiPage(props: {
   const db = createAdminClient();
   const shifts = await loadShifts(id);
   const shiftIds = shifts.map((s) => s.id);
-  const [{ data: signups }, { data: vouchers }] = await Promise.all([
-    shiftIds.length
-      ? db
-          .from("taxi_signups")
-          .select("id, shift_id, dancer_id, status, late_cancel, cancelled_at, checked_in_at, photo_consent")
-          .in("shift_id", shiftIds)
-          .order("created_at")
-      : Promise.resolve({ data: [] as never[] }),
-    db.from("taxi_vouchers").select("dancer_id, redeemed_at, amount_ore").eq("listing_id", id),
-  ]);
+  const { data: signups } = shiftIds.length
+    ? await db
+        .from("taxi_signups")
+        .select("id, shift_id, dancer_id, status, late_cancel, cancelled_at, checked_in_at, photo_consent")
+        .in("shift_id", shiftIds)
+        .order("created_at")
+    : { data: [] as never[] };
   const dancerIds = [...new Set((signups ?? []).map((s) => s.dancer_id))];
   const { data: profiles } = dancerIds.length
     ? await db.from("profiles").select("id, full_name").in("id", dancerIds)
     : { data: [] as { id: string; full_name: string | null }[] };
   const nameOf = new Map((profiles ?? []).map((p) => [p.id, p.full_name || "–"]));
-  const voucherOf = new Map((vouchers ?? []).map((v) => [v.dancer_id, v.redeemed_at]));
-  const { data: voucherSettings } = await db
-    .from("volunteer_voucher_settings")
-    .select("code, max_ore")
-    .eq("scope_id", voucherScopeId(evening))
-    .maybeSingle();
   // Ansökningar i kvällens avgränsning (serien eller arrangören).
   const { data: applications } = await db
     .from("volunteer_approvals")
@@ -80,7 +71,6 @@ export default async function EventTaxiPage(props: {
   const djWishes = evening.is_practica
     ? rankWishes((await loadDjWishes(approvalScopeKey(evening), null)).wishes)
     : [];
-  const voucherTotalOre = (vouchers ?? []).reduce((a, v) => a + (v.amount_ore ?? 0), 0);
   const now = new Date();
   const strikesOf = new Map<string, StrikeStatus>();
   await Promise.all(
@@ -88,7 +78,7 @@ export default async function EventTaxiPage(props: {
   );
 
   const notices = [
-    "shiftCreated", "shiftsCreatedSeries", "shiftExists", "shift_role", "shift_taxiCapacity", "voucherSaved", "djWishUpdated", "shift_djPractica", "shift_payInvalid", "applicationApproved", "applicationDeclinedOrg", "voucherCodeInvalid", "voucherMaxInvalid", "shiftDeleted", "shiftHasSignups", "checkedIn", "notFound",
+    "shiftCreated", "shiftsCreatedSeries", "shiftExists", "shift_role", "shift_taxiCapacity", "djWishUpdated", "shift_djPractica", "shift_payInvalid", "applicationApproved", "applicationDeclinedOrg", "shiftDeleted", "shiftHasSignups", "checkedIn", "notFound",
     "shift_time", "shift_window", "shift_length", "shift_capacity",
   ];
   const btn = "rounded-lg px-2.5 py-1 text-xs font-semibold";
@@ -218,29 +208,6 @@ export default async function EventTaxiPage(props: {
         </section>
       )}
 
-      {/* Matkupongen: restaurangkoden och taket, och kvällens summa att stämma
-          av mot restaurangens nota. */}
-      <section className="mt-6 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 text-sm">
-        <p className="font-semibold">{t("voucherOrgTitle")}</p>
-        <p className="mt-1 text-xs text-[var(--usha-muted)]">{t("voucherOrgBody")}</p>
-        <form action={setVoucherSettings} className="mt-3 flex flex-wrap items-end gap-3">
-          <input type="hidden" name="listingId" value={id} />
-          <label className="flex flex-col gap-1">
-            {t("voucherOrgCode")}
-            <input name="code" inputMode="numeric" pattern="[0-9]{4,6}" required defaultValue={voucherSettings?.code ?? ""} className={`${input} w-28 font-mono`} />
-          </label>
-          <label className="flex flex-col gap-1">
-            {t("voucherOrgMax")}
-            <input name="maxKr" inputMode="decimal" required defaultValue={Math.round((voucherSettings?.max_ore ?? DEFAULT_VOUCHER_MAX_ORE) / 100)} className={`${input} w-24`} />
-          </label>
-          <button className="rounded-lg border border-[var(--usha-border)] px-4 py-2 text-xs font-semibold hover:border-[var(--usha-gold)]/40">{t("voucherOrgSave")}</button>
-        </form>
-        {!voucherSettings && <p className="mt-2 text-xs text-red-400">{t("voucherOrgMissing")}</p>}
-        <p className="mt-3 text-xs">
-          {t("voucherOrgSummary", { n: (vouchers ?? []).length, total: Math.round(voucherTotalOre / 100) })}
-        </p>
-      </section>
-
       <form action={createShift} className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 text-sm">
         <input type="hidden" name="listingId" value={id} />
         {/* En rad per roll: kryssa i de roller passet gäller och antal platser
@@ -332,7 +299,6 @@ export default async function EventTaxiPage(props: {
                         <th className="py-1 pr-3">{t("colIn")}</th>
                         <th className="py-1 pr-3">{t("colStatus")}</th>
                         <th className="py-1 pr-3">{t("colPhoto")}</th>
-                        <th className="py-1 pr-3">{t("colVoucher")}</th>
                         <th className="py-1"></th>
                       </tr>
                     </thead>
@@ -358,7 +324,6 @@ export default async function EventTaxiPage(props: {
                             <td className="py-1.5 pr-3 tabular-nums">{r.checked_in_at ? time(r.checked_in_at) : "–"}</td>
                             <td className="py-1.5 pr-3">{status}</td>
                             <td className="py-1.5 pr-3">{r.photo_consent ? t("photoOk") : t("photoNoShort")}</td>
-                            <td className="py-1.5 pr-3">{voucherOf.get(r.dancer_id) ? time(voucherOf.get(r.dancer_id)!) : "–"}</td>
                             <td className="py-1.5 whitespace-nowrap text-right">
                               {r.status === "booked" && !r.checked_in_at && (
                                 <form action={organiserCheck} className="inline">

@@ -7,7 +7,7 @@ import { commissionLabel } from "@/lib/stripe/commission";
  * "Jobba med Usha" — de tre vägarna in, som en trappa.
  *
  * 1. Volontärpass: öppet för alla med Mobilt BankID och 18 år. Inga pengar
- *    nämns (fri entré + matkupong) — pengar nämns bara där någon får betalt.
+ *    nämns (fri entré) — pengar nämns bara där någon får betalt.
  * 2. Instruktörsminuter: betalt, men kräver eget bolag och betalnivå i dag.
  * 3. Uppdrag: betalt; med eget bolag i dag, lön via Usha för den utan bolag
  *    först när lönevägen är i drift ("kommer snart").

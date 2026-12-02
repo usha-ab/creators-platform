@@ -78,7 +78,7 @@ En kreatör är inte bara en dansare. Det är alla som har något att lära ut e
 - [Usha jämfört med Tickster och Billetto](${BAS}/jamfor): avgifter, betalsätt, incheckning, klippkort och BankID sida vid sida, med källor och datum. Säger också när Usha inte passar.
 - [The Lab](${BAS}/series/the-lab-torsdag): Ushas egen practica i tarraxo och urban kizomba, varje torsdag 17–23 på Bacchi Syre, Järntorgsgatan 5 i Gamla stan, Stockholm. Teknikträning med instruktör på plats, socialdans tillåten, öppen nivå, ingen egen partner behövs. 130 kr för hela kvällen eller klippkort. Nästa kväll: ${BAS}/event/the-lab-torsdag.
 - [Instruktörer](${BAS}/instruktorer): kreatörer som undervisar, coachar eller tränar andra, med pris och format.
-- [Bli taxidansare](${BAS}/taxi): dansa som volontär på The Lab, med fri entré och matkupong. Kräver Mobilt BankID och 18 år.
+- [Bli taxidansare](${BAS}/taxi): dansa som volontär på The Lab, med fri entré. Kräver Mobilt BankID och 18 år.
 - [Jobba med Usha](${BAS}/jobba): tre vägar in – volontär, instruktör som säljer privatlektioner på öppna kvällar, eller uppdrag.
 - [Köpvillkor](${BAS}/terms) och [ångerrätt](${BAS}/refund-policy).
 - [Säkerhet](${BAS}/sakerhet): hur vi skyddar konton och personuppgifter – BankID, data i EU (Supabase Frankfurt), Stripe för betalningar, daglig backup, automatisk säkerhetskontroll varje månad, underleverantörer med intyg. GDPR; inget SOC 2-intyg i dag.
