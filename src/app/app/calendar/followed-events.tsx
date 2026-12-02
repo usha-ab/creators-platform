@@ -35,7 +35,7 @@ export function FollowedEvents({ events }: { events: FollowedEvent[] }) {
               <li key={e.id}>
                 <Link
                   href={`/listing/${e.id}`}
-                  className="flex items-center gap-4 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/50"
+                  className="usha-rise flex items-center gap-4 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/50"
                 >
                   <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[var(--usha-gold)]/10 text-[var(--usha-gold)]">
                     <span className="text-lg font-bold leading-none">{date.toLocaleDateString("sv-SE", { day: "numeric" })}</span>

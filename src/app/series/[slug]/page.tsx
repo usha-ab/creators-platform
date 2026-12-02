@@ -30,7 +30,6 @@ import { FollowUs } from "@/components/follow-us";
 import { getTranslations, getLocale } from "next-intl/server";
 import { canonicalSeriesSlug } from "@/lib/listings/series-aliases";
 import { seriesRepresentative } from "@/lib/listings/series-representative";
-import motion from "./motion.module.css";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -181,7 +180,7 @@ function OccurrenceRow({
   return (
     <Link
       href={href}
-      className={`${motion.rise} flex items-center justify-between gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30 ${past ? "opacity-70" : ""}`}
+      className={`usha-rise flex items-center justify-between gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30 ${past ? "opacity-70" : ""}`}
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -364,7 +363,7 @@ export default async function SeriesPage(props: Props) {
             <img
               src={series.image_url}
               alt={series.title}
-              className={`${motion.heroImage} w-full max-h-[260px] object-cover sm:max-h-[340px] md:max-h-[420px]`}
+              className="usha-hero-drift w-full max-h-[260px] object-cover sm:max-h-[340px] md:max-h-[420px]"
             />
           </div>
         )}
@@ -408,7 +407,7 @@ export default async function SeriesPage(props: Props) {
 
         {/* Upcoming */}
         <div className="mt-8">
-          <h2 className={`${motion.rise} mb-3 text-lg font-semibold`}>
+          <h2 className="usha-rise mb-3 text-lg font-semibold">
             {t("upcomingHeading")} {upcoming.length > 0 && <span className="text-[var(--usha-muted)]">({upcoming.length})</span>}
           </h2>
           {upcoming.length > 0 ? (
@@ -435,7 +434,7 @@ export default async function SeriesPage(props: Props) {
         {/* Past — library of previous occurrences */}
         {past.length > 0 && (
           <div className="mt-8">
-            <h2 className={`${motion.rise} mb-3 text-lg font-semibold`}>
+            <h2 className="usha-rise mb-3 text-lg font-semibold">
               {t("pastHeading")} <span className="text-[var(--usha-muted)]">({past.length})</span>
             </h2>
             <div className="space-y-2.5">
@@ -457,7 +456,7 @@ export default async function SeriesPage(props: Props) {
         {creator && (
           <Link
             href={creatorUrl}
-            className={`${motion.rise} mt-8 flex items-center gap-3 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30`}
+            className="usha-rise mt-8 flex items-center gap-3 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition hover:border-[var(--usha-gold)]/30"
           >
             {creator.avatar_url ? (
               <Image

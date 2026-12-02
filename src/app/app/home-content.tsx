@@ -372,7 +372,7 @@ function PublikHome({
                 <Link
                   key={b.id}
                   href="/app/tickets"
-                  className="flex items-center gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-3 transition hover:border-[var(--usha-gold)]/30"
+                  className="usha-rise flex items-center gap-3 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-3 transition hover:border-[var(--usha-gold)]/30"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--usha-gold)]/10">
                     <Ticket size={16} className="text-[var(--usha-gold)]" />
@@ -481,7 +481,7 @@ function PublikHome({
             biljetterna och klippkorten, inte i en prenumeration. */}
 
         {/* Top Creators — larger avatars with glow */}
-        <section>
+        <section className="usha-rise">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-bold">{t("topCreators")}</h2>
             <Link href="/marketplace" className="text-xs text-[var(--usha-gold)]">
@@ -544,7 +544,7 @@ function PublikHome({
               return (
                 <div
                   key={i}
-                  className="group flex items-center gap-4 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition-all duration-300 hover:border-[var(--usha-gold)]/30 hover:bg-gradient-to-r hover:from-[var(--usha-gold)]/5 hover:to-transparent"
+                  className="usha-rise group flex items-center gap-4 rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 transition-all duration-300 hover:border-[var(--usha-gold)]/30 hover:bg-gradient-to-r hover:from-[var(--usha-gold)]/5 hover:to-transparent"
                 >
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--usha-gold)]/10 to-[var(--usha-accent)]/10 transition-transform duration-300 group-hover:scale-110">
                     <IconComponent size={20} className="text-[var(--usha-gold)]" />

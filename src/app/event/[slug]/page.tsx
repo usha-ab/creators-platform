@@ -1441,7 +1441,7 @@ function EventCardSection({
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-[var(--usha-muted)]">{eyebrow}</p>
-            <h2 className="mt-1 text-2xl font-bold sm:text-3xl">{heading}</h2>
+            <h2 className="usha-rise mt-1 text-2xl font-bold sm:text-3xl">{heading}</h2>
           </div>
           <Link
             href={viewAllHref}
@@ -1456,7 +1456,7 @@ function EventCardSection({
             <Link
               key={c.id}
               href={c.href}
-              className="group overflow-hidden rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] transition hover:border-[var(--usha-gold)]/40"
+              className="usha-rise group overflow-hidden rounded-2xl border border-[var(--usha-border)] bg-[var(--usha-card)] transition hover:border-[var(--usha-gold)]/40"
             >
               <div className="relative aspect-[1.91/1] bg-black">
                 {c.image ? (

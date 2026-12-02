@@ -182,7 +182,7 @@ export default async function KalenderPage() {
           if (!items?.length) return null;
           return (
             <section key={bucket} className="mt-8">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--usha-muted)]">{t(bucket)}</h2>
+              <h2 className="usha-rise mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--usha-muted)]">{t(bucket)}</h2>
               <ul className="flex flex-col gap-3">
                 {items.map((e) => {
                   const start = hhmm(e.time);
@@ -191,7 +191,7 @@ export default async function KalenderPage() {
                     <li key={e.key}>
                       <Link
                         href={e.href}
-                        className="group flex gap-4 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-3 transition hover:border-[var(--usha-gold)]/40"
+                        className="usha-rise group flex gap-4 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-3 transition hover:border-[var(--usha-gold)]/40"
                       >
                         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[var(--usha-border)]">
                           {e.imageUrl ? (

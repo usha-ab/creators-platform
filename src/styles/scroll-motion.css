@@ -1,0 +1,75 @@
+/*
+ * Lätt scrollstyrd rörelse, delad mellan seriesidan och appens listor.
+ * Flyttad hit från src/app/series/[slug]/motion.module.css (#652) utan
+ * ändrade värden, så att seriesidan beter sig exakt som förut.
+ *
+ * Bara CSS: ingen JS, ingen extra fråga. Allt ligger bakom två grindar:
+ *  - prefers-reduced-motion: no-preference — den som bett om mindre rörelse
+ *    får sidan helt stilla.
+ *  - @supports (animation-timeline: view()) — webbläsare utan scrolltidslinje
+ *    (t.ex. Firefox utan flagga) får samma statiska sida som förut.
+ *
+ * Bara transform och opacity animeras, aldrig mått eller marginaler, så
+ * layouten flyttar sig aldrig (ingen CLS). Slutläget är elementets vanliga
+ * utseende: det som syns när sidan laddas är redan "framme".
+ *
+ * Var klasserna får sitta (se __tests__/scroll-motion.test.ts):
+ *  - Listor och kort som man scrollar fram till. Aldrig köpknapp, pris,
+ *    biljettval, formulär, kassa, BankID, dörr/skanning eller admintabeller.
+ *  - Inte på element som innehåller position: fixed (modaler, köpark):
+ *    en transform-animation gör elementet till ram för sådana barn, även
+ *    när animationen är klar. Därför inte på kort med BuyTicketCta
+ *    (ListingCard, SeriesCard, karusellen på hemvyn): köparket hade
+ *    krympt till kortets storlek.
+ *  - Inte på kort inne i vågräta scrollrader: view() följer närmaste
+ *    scrollbehållare, och där blir tidslinjen inaktiv. Lägg klassen på
+ *    sektionen runt raden i stället.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Omslagsbilden glider långsammare än sidan och zoomar in en aning när
+       man scrollar förbi den. OBS (2026-12-03): seriesidans ram har
+       overflow-hidden, och en sådan ram är själv en scrollbehållare, så
+       view() följer ramen i stället för sidan och bilden står still.
+       Oförändrat här med flit (seriesidan ska bete sig som förut); lagas
+       med overflow-clip på ramen i en egen PR. */
+    .usha-hero-drift {
+      animation-name: usha-hero-drift;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+      transform-origin: center top;
+    }
+
+    /* Kort, rader och rubriker tonar upp underifrån när de kommer in. */
+    .usha-rise {
+      animation-name: usha-rise;
+      animation-duration: auto;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes usha-hero-drift {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(14%) scale(1.08);
+  }
+}
+
+/* Bara ett från-läge: utan "to" landar animationen i elementets egen stil,
+   så en passerad kväll stannar på sin opacity-70 i stället för att lysas upp. */
+@keyframes usha-rise {
+  from {
+    opacity: 0.2;
+    transform: translateY(24px) scale(0.98);
+  }
+}

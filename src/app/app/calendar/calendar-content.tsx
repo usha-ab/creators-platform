@@ -457,7 +457,7 @@ export function CalendarContent({
             <Link
               key={i}
               href="/dashboard/bookings"
-              className={`block rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 border-l-4 transition hover:border-[var(--usha-gold)]/30 ${event.color}`}
+              className={`usha-rise block rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 border-l-4 transition hover:border-[var(--usha-gold)]/30 ${event.color}`}
             >
               <div className="flex items-start justify-between">
                 <div>

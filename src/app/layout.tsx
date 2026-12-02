@@ -32,6 +32,7 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 import "./globals.css";
+import "@/styles/scroll-motion.css";
 
 export const viewport: Viewport = {
   width: "device-width",
