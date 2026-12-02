@@ -32,6 +32,7 @@ export type NextAction =
   | { kind: "declined" }
   | { kind: "choose" }
   | { kind: "noOpen" }
+  | { kind: "bookingClosed" }
   | { kind: "checkInNow"; shift: BookedShift }
   | { kind: "checkInLater"; shift: BookedShift; opensAt: string }
   | { kind: "missed" }
@@ -48,6 +49,8 @@ export interface JourneyInput {
   booked: readonly BookedShift[];
   /** Finns det pass kvar att boka i en roll personen är godkänd för? */
   hasOpenShifts: boolean;
+  /** Bokningen har stängt (kl. 23 dagen före kvällen). */
+  bookingClosed?: boolean;
   now: Date;
 }
 
@@ -105,7 +108,8 @@ export function volunteerJourney(i: JourneyInput): Journey {
   else if (missed && !later) next = { kind: "missed" };
   else if (allCheckedIn) next = { kind: "done" };
   else if (i.blocked) next = { kind: "blocked" };
-  else if (approved && !hasBooking) next = i.hasOpenShifts ? { kind: "choose" } : { kind: "noOpen" };
+  else if (approved && !hasBooking)
+    next = i.bookingClosed ? { kind: "bookingClosed" } : i.hasOpenShifts ? { kind: "choose" } : { kind: "noOpen" };
   else if (approved) next = { kind: "done" };
   else if (i.roleStatuses.includes("pending")) next = { kind: "waiting" };
   else if (i.roleStatuses.length > 0 && i.roleStatuses.every((s) => s === "declined")) next = { kind: "declined" };

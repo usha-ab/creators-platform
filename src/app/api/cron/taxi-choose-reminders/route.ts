@@ -8,6 +8,7 @@ import { stockholmToday } from "@/lib/time";
 import { approvalScopeKey } from "@/lib/taxi/approvals";
 import {
   CHOOSE_REMINDER_TYPE,
+  chooseReminderDate,
   chooseShiftReminders,
   listingIdFromLink,
   sentKey,
@@ -18,8 +19,10 @@ import {
  * Cron (kl. 10 svensk vintertid, 11 sommartid): "Du är godkänd – välj pass".
  *
  * Till den som är godkänd som volontär i kvällens serie (eller hos arrangören)
- * men inte har bokat något pass på en kväll i dag där det finns lediga pass i
- * en roll hen är godkänd för. Högst en per kväll och volontär: redan skickade
+ * men inte har bokat något pass på en kväll där det finns lediga pass i en
+ * roll hen är godkänd för. Går dagen före kvällen, eftersom bokningen stänger
+ * kl. 23 dagen före (kvällar före 2026-12-07: samma dag, som förut). Aldrig
+ * om en kväll vars bokning redan har stängt. Högst en per kväll och volontär: redan skickade
  * hittas i notifications, så ingen ny kolumn behövs. Urvalet står i
  * lib/taxi/reminders.ts.
  */
@@ -31,7 +34,8 @@ export async function GET(req: NextRequest) {
   const admin = createAdminClient();
   const now = new Date();
   const today = stockholmToday(now);
-  const evenings = (await loadUpcomingEvenings(today)).filter((e) => e.event_date === today);
+  // Kvällar vars påminnelsedag är i dag: i morgon (bokningsstopp) eller i dag (äldre kvällar).
+  const evenings = (await loadUpcomingEvenings(today)).filter((e) => chooseReminderDate(e.event_date) === today);
   if (evenings.length === 0) return NextResponse.json({ sent: 0 });
 
   const scopes = [...new Set(evenings.map((e) => approvalScopeKey(e)))];
@@ -85,7 +89,7 @@ export async function GET(req: NextRequest) {
       userId: d.userId,
       type: CHOOSE_REMINDER_TYPE,
       titleKey: "volunteerChooseShiftTitle",
-      bodyKey: "volunteerChooseShiftMsg",
+      bodyKey: d.dayBefore ? "volunteerChooseShiftMsgBefore" : "volunteerChooseShiftMsg",
       params: { title: d.title },
       link: `/app/taxi/${d.listingId}#valj-pass`,
       pushTag: `${CHOOSE_REMINDER_TYPE}:${d.listingId}`,

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
-  validateShift, overlaps, taxiEveningFull, cancelDeadline, isLateCancel, isStrike, strikeStatus, canCheckIn, dancerEligibility, type SignupFacts,
+  validateShift, overlaps, taxiEveningFull, cancelDeadline, isLateCancel,
+  bookingDeadline, isBookingClosed, bookingDeadlineWeekday, dayBefore, BOOKING_DEADLINE_FROM, isStrike, strikeStatus, canCheckIn, dancerEligibility, type SignupFacts,
 } from "../rules";
 
 const shift = { starts_at: "2026-11-12T19:00:00+01:00", ends_at: "2026-11-12T21:00:00+01:00" };
@@ -136,5 +137,54 @@ describe("taxitak och överlapp", () => {
     const a = { starts_at: "2026-11-12T17:00:00+01:00", ends_at: "2026-11-12T19:00:00+01:00" };
     expect(overlaps(a, { starts_at: "2026-11-12T18:00:00+01:00", ends_at: "2026-11-12T20:00:00+01:00" })).toBe(true);
     expect(overlaps(a, { starts_at: "2026-11-12T19:00:00+01:00", ends_at: "2026-11-12T21:00:00+01:00" })).toBe(false);
+  });
+});
+
+describe("bokningsstopp kl. 23 dagen före", () => {
+  it("The Lab torsdag 10 dec: stänger onsdag 9 dec kl. 23, vintertid", () => {
+    expect(bookingDeadline("2026-12-10")).toBe("2026-12-09T23:00:00+01:00");
+  });
+
+  it("gränsen: 22:59 öppet, 23:00 stängt", () => {
+    expect(isBookingClosed("2026-12-10", new Date("2026-12-09T22:59:59+01:00"))).toBe(false);
+    expect(isBookingClosed("2026-12-10", new Date("2026-12-09T23:00:00+01:00"))).toBe(true);
+    expect(isBookingClosed("2026-12-10", new Date("2026-12-10T10:00:00+01:00"))).toBe(true);
+  });
+
+  it("sommartid: kl. 23 svensk tid är 21:00 UTC", () => {
+    expect(bookingDeadline("2027-06-10")).toBe("2027-06-09T23:00:00+02:00");
+    expect(isBookingClosed("2027-06-10", new Date("2027-06-09T20:59:00Z"))).toBe(false);
+    expect(isBookingClosed("2027-06-10", new Date("2027-06-09T21:00:00Z"))).toBe(true);
+  });
+
+  it("dygnet då klockan ställs: dagen före har sin egen offset", () => {
+    // Sommartid börjar söndag 28 mars 2027; måndag 29 mars stänger söndag kl. 23 (+02).
+    expect(bookingDeadline("2027-03-29")).toBe("2027-03-28T23:00:00+02:00");
+    // Vintertid börjar söndag 31 okt 2027; måndag 1 nov stänger söndag kl. 23 (+01).
+    expect(bookingDeadline("2027-11-01")).toBe("2027-10-31T23:00:00+01:00");
+  });
+
+  it("över månads- och årsskifte", () => {
+    expect(dayBefore("2027-01-01")).toBe("2026-12-31");
+    expect(dayBefore("2027-03-01")).toBe("2027-02-28");
+    expect(bookingDeadline("2027-01-01")).toBe("2026-12-31T23:00:00+01:00");
+  });
+
+  it("ikraftträdande: kvällar före 2026-12-07 berörs inte", () => {
+    expect(BOOKING_DEADLINE_FROM).toBe("2026-12-07");
+    expect(bookingDeadline("2026-12-03")).toBeNull();
+    expect(bookingDeadline("2026-12-06")).toBeNull();
+    // Torsdag 3 dec: fortfarande bokningsbar på kvällen.
+    expect(isBookingClosed("2026-12-03", new Date("2026-12-03T18:00:00+01:00"))).toBe(false);
+    expect(bookingDeadline("2026-12-07")).toBe("2026-12-06T23:00:00+01:00");
+    expect(isBookingClosed("2026-12-07", new Date("2026-12-06T23:00:00+01:00"))).toBe(true);
+  });
+
+  it("veckodagen räknas fram ur datumet, på sidans språk", () => {
+    expect(bookingDeadlineWeekday("2026-12-10", "sv")).toBe("onsdag");
+    expect(bookingDeadlineWeekday("2026-12-10", "en")).toBe("Wednesday");
+    expect(bookingDeadlineWeekday("2026-12-10", "es")).toBe("miércoles");
+    expect(bookingDeadlineWeekday("2026-12-12", "sv")).toBe("fredag");
+    expect(bookingDeadlineWeekday("2026-12-03", "sv")).toBeNull();
   });
 });

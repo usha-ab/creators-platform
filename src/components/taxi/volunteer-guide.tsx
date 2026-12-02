@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Check } from "lucide-react";
 import { checkIn } from "@/app/app/taxi/actions";
-import { canCheckIn, CHECKIN_EARLY_MINUTES } from "@/lib/taxi/rules";
+import { BOOKING_DEADLINE_TIME, bookingDeadlineWeekday, canCheckIn, CHECKIN_EARLY_MINUTES, isBookingClosed } from "@/lib/taxi/rules";
 import { shiftRoleName } from "@/lib/taxi/roles";
 import type { Journey } from "@/lib/taxi/journey";
 import type { MyShift } from "@/lib/taxi/data";
@@ -51,6 +51,22 @@ export async function VolunteerSteps({ journey, withHelp = false }: { journey?: 
         })}
       </ol>
     </section>
+  );
+}
+
+/**
+ * "Bokningen stänger onsdag 23:00" — eller att den har stängt — för en kväll
+ * i listorna. Inget för kvällar utan bokningsstopp (före 2026-12-07).
+ */
+export async function BookingDeadlineNote({ eventDate, className = "" }: { eventDate: string; className?: string }) {
+  const day = bookingDeadlineWeekday(eventDate, await getLocale());
+  if (!day) return null;
+  const t = await getTranslations("taxiPass");
+  const closed = isBookingClosed(eventDate, new Date());
+  return (
+    <p className={`text-xs font-medium ${closed ? "text-[var(--usha-muted)]" : "text-[var(--usha-gold)]"} ${className}`}>
+      {closed ? t("bookingClosed") : t("bookingClosesAt", { day, time: BOOKING_DEADLINE_TIME })}
+    </p>
   );
 }
 

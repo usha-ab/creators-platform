@@ -10,8 +10,11 @@
  *    hindrar dubbletter.
  *
  * 2. Välj pass. Nadia godkändes 17:19 men valde aldrig pass. Den som är
- *    godkänd i en roll men inte har bokat något pass på en kväll samma dag,
- *    där det finns lediga pass i den rollen, får en notis kl. 10. Högst en
+ *    godkänd i en roll men inte har bokat något pass på en kväll, där det
+ *    finns lediga pass i den rollen, får en notis kl. 10 dagen före kvällen —
+ *    bokningen stänger kl. 23 dagen före (rules.ts), så en knuff samma dag
+ *    kommer för sent. Kvällar före bokningsstoppets ikraftträdande knuffas som
+ *    förut samma dag. Aldrig om en kväll vars bokning har stängt. Högst en
  *    per kväll och volontär: notifikationstabellen är loggen över vad som
  *    redan gått ut. Inte till den som godkändes de senaste tre timmarna (hen
  *    har just fått godkännandenotisen) och aldrig på natten.
@@ -19,7 +22,7 @@
  * Rena funktioner. Tider in som ISO.
  */
 
-import { CHECKIN_EARLY_MINUTES, TAXI_MAX_PER_EVENING } from "./rules";
+import { bookingDeadline, CHECKIN_EARLY_MINUTES, dayBefore, isBookingClosed, TAXI_MAX_PER_EVENING } from "./rules";
 import { approvalScopeKey } from "./approvals";
 
 const MIN = 60_000;
@@ -96,8 +99,16 @@ export interface ChooseApproval {
   decided_at: string | null;
 }
 
+/**
+ * Dagen "välj pass" går ut för en kväll: dagen före när kvällen har
+ * bokningsstopp, annars samma dag.
+ */
+export function chooseReminderDate(eventDate: string): string {
+  return bookingDeadline(eventDate) ? dayBefore(eventDate) : eventDate;
+}
+
 export interface ChooseInput {
-  /** Kvällar med pass; bara dagens (i Stockholm) tas med. */
+  /** Kvällar med pass; bara de vars påminnelsedag (chooseReminderDate) är i dag tas med. */
   evenings: readonly ChooseEvening[];
   approvals: readonly ChooseApproval[];
   /** Bokade (ej avbokade) pass: vem och vilket pass. */
@@ -113,6 +124,8 @@ export interface ChooseReminder {
   listingId: string;
   title: string;
   scopeKey: string;
+  /** Kvällen är i morgon och bokningen stänger kl. 23 i kväll. */
+  dayBefore: boolean;
 }
 
 export const sentKey = (userId: string, listingId: string) => `${userId}|${listingId}`;
@@ -147,7 +160,8 @@ export function chooseShiftReminders(i: ChooseInput): ChooseReminder[] {
   }
 
   for (const e of i.evenings) {
-    if (e.event_date !== i.today) continue;
+    if (chooseReminderDate(e.event_date) !== i.today) continue;
+    if (isBookingClosed(e.event_date, i.now)) continue;
     const scope = approvalScopeKey(e);
     const open = e.shifts.filter((s) => ms(s.starts_at) > i.now.getTime() && s.booked < s.capacity);
     if (open.length === 0) continue;
@@ -167,7 +181,7 @@ export function chooseShiftReminders(i: ChooseInput): ChooseReminder[] {
       if (i.now.getTime() - r.latest < CHOOSE_REMINDER_AFTER_APPROVAL_MINUTES * MIN) continue;
       const fits = open.some((s) => r.roles.has(s.role) && !(s.role === "taxi_dancer" && taxiFull));
       if (!fits) continue;
-      out.push({ userId, listingId: e.id, title: e.title, scopeKey: scope });
+      out.push({ userId, listingId: e.id, title: e.title, scopeKey: scope, dayBefore: e.event_date !== i.today });
     }
   }
   return out;

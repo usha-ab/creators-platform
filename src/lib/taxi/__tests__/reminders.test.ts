@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  chooseReminderDate,
   chooseShiftReminders,
   isCheckinReminderDue,
   isQuietHour,
@@ -110,7 +111,7 @@ describe("chooseShiftReminders", () => {
 
   it("godkänd utan pass får en notis kl. 10 (Nadia)", () => {
     expect(chooseShiftReminders(base)).toEqual([
-      { userId: "nadia", listingId: "lab-26", title: "The Lab", scopeKey: "series:lab" },
+      { userId: "nadia", listingId: "lab-26", title: "The Lab", scopeKey: "series:lab", dayBefore: false },
     ]);
   });
 
@@ -173,5 +174,54 @@ describe("chooseShiftReminders", () => {
 
   it("aldrig på natten", () => {
     expect(chooseShiftReminders({ ...base, now: at("07:00") })).toEqual([]);
+  });
+});
+
+describe("välj pass dagen före (bokningsstopp kl. 23)", () => {
+  // Torsdag 10 dec 2026; påminnelsen går onsdag 9 dec.
+  const wed = (hhmm: string) => new Date(`2026-12-09T${hhmm}:00+01:00`);
+  const thu = (hhmm: string) => new Date(`2026-12-10T${hhmm}:00+01:00`).toISOString();
+  const evening: ChooseEvening = {
+    id: "lab-10",
+    title: "The Lab",
+    event_date: "2026-12-10",
+    series_id: "lab",
+    user_id: "host",
+    shifts: [{ id: "s1", role: "taxi_dancer", starts_at: thu("17:00"), capacity: 2, booked: 0 }],
+  };
+  const base = {
+    evenings: [evening],
+    approvals: [
+      { volunteer_id: "nadia", scope_key: "series:lab", role: "taxi_dancer", status: "approved", decided_at: "2026-12-01T12:00:00Z" },
+    ] as ChooseApproval[],
+    signups: [] as { shift_id: string; dancer_id: string }[],
+    alreadySent: new Set<string>(),
+    today: "2026-12-09",
+    now: wed("10:00"),
+  };
+
+  it("påminnelsedagen: dagen före med stopp, samma dag utan", () => {
+    expect(chooseReminderDate("2026-12-10")).toBe("2026-12-09");
+    expect(chooseReminderDate("2026-12-03")).toBe("2026-12-03");
+  });
+
+  it("onsdag kl. 10 om torsdagens kväll, med texten om kl. 23", () => {
+    expect(chooseShiftReminders(base)).toEqual([
+      { userId: "nadia", listingId: "lab-10", title: "The Lab", scopeKey: "series:lab", dayBefore: true },
+    ]);
+  });
+
+  it("inte samma dag längre: torsdagens körning hoppar över torsdagens kväll", () => {
+    expect(chooseShiftReminders({ ...base, today: "2026-12-10", now: new Date(thu("10:00")) })).toEqual([]);
+  });
+
+  it("aldrig om en kväll vars bokning har stängt", () => {
+    // Tyst 22–08 täcker 23:00, men regeln ska hålla även utan den.
+    expect(chooseShiftReminders({ ...base, now: wed("21:59") })).toHaveLength(1);
+    expect(chooseShiftReminders({ ...base, now: wed("23:00") })).toEqual([]);
+  });
+
+  it("fortfarande högst en per kväll och person", () => {
+    expect(chooseShiftReminders({ ...base, alreadySent: new Set([sentKey("nadia", "lab-10")]) })).toEqual([]);
   });
 });
