@@ -56,6 +56,14 @@ describe("volontärens väg", () => {
     expect(volunteerJourney({ ...base, roleStatuses: ["approved"], hasOpenShifts: false }).next.kind).toBe("noOpen");
   });
 
+  it("godkänd utan pass efter bokningsstoppet: bokningen har stängt", () => {
+    expect(volunteerJourney({ ...base, roleStatuses: ["approved"], hasOpenShifts: false, bookingClosed: true }).next.kind).toBe("bookingClosed");
+  });
+
+  it("bokat före stoppet: incheckningen gäller som vanligt", () => {
+    expect(volunteerJourney({ ...base, roleStatuses: ["approved"], booked: [shift], hasOpenShifts: false, bookingClosed: true }).next.kind).toBe("checkInLater");
+  });
+
   it("avstängd: inget att boka", () => {
     expect(volunteerJourney({ ...base, roleStatuses: ["approved"], blocked: true }).next.kind).toBe("blocked");
   });

@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
 import { loadEvening, loadShifts, loadStrikeFacts } from "@/lib/taxi/data";
-import { canCheckIn, dancerEligibility, isLateCancel, overlaps, strikeStatus, taxiEveningFull } from "@/lib/taxi/rules";
+import { canCheckIn, dancerEligibility, isBookingClosed, isLateCancel, overlaps, strikeStatus, taxiEveningFull } from "@/lib/taxi/rules";
 
 const back = (listingId: string, notice: string) => redirect(`/app/taxi/${listingId}?notice=${notice}`);
 
@@ -24,7 +24,7 @@ async function viewer() {
 /**
  * Anmälan till ett eller flera pass. Kräver Mobilt BankID och 18 år.
  * Volontärvillkoren och reglerna måste bekräftas; samtycke till bilder är ett
- * eget val.
+ * eget val. Stänger kl. 23 dagen före kvällen (rules.ts, bookingDeadline).
  */
 export async function signUpForShifts(formData: FormData) {
   const listingId = String(formData.get("listingId") ?? "");
@@ -43,6 +43,9 @@ export async function signUpForShifts(formData: FormData) {
 
   const evening = await loadEvening(listingId);
   if (!evening) back(listingId, "notFound");
+  // Bokningen stänger kl. 23 dagen före kvällen. Arrangören kan fortfarande
+  // lägga till folk från sin egen sida; avbokning följer sin egen regel.
+  if (isBookingClosed(evening!.event_date, new Date())) back(listingId, "bookingClosed");
 
   const db = createAdminClient();
   const { data: profile } = await db

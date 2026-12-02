@@ -6,6 +6,11 @@
  * timmar, och dansaren väljer själv vilka pass hen tar. Alkoholfritt under passet. Den som anmäler sig ska ha verifierat
  * sig med Mobilt BankID och ha fyllt 18.
  *
+ * Bokningen stänger kl. 23 dagen före kvällen (The Lab på torsdag: onsdag
+ * kl. 23), Stockholmstid. Gäller alla roller som bokas som pass, och kvällar
+ * från och med 2026-12-07 — tidigare kvällar bokas som förut fram till att
+ * passet börjar. Arrangörens egen hantering av passen påverkas inte.
+ *
  * Avbokning ska ske senast kl. 10 samma dag. Sen avbokning eller uteblivet
  * pass (ingen incheckning) ger en varning. Tre varningar inom sex månader hos
  * samma arrangör (eller i samma serie, t.ex. The Lab) ger sex månaders
@@ -33,6 +38,10 @@ export const STRIKE_WINDOW_MONTHS = 6;
 export const SUSPENSION_MONTHS = 6;
 /** Sista avbokning utan varning: den här tiden samma dag. */
 export const CANCEL_DEADLINE_TIME = "10:00";
+/** Sista bokning: den här tiden dagen före kvällen. */
+export const BOOKING_DEADLINE_TIME = "23:00";
+/** Bokningsstoppet gäller kvällar från och med det här datumet. */
+export const BOOKING_DEADLINE_FROM = "2026-12-07";
 export const MIN_AGE = 18;
 /** Incheckning öppnar så här långt innan passet. */
 export const CHECKIN_EARLY_MINUTES = 30;
@@ -70,6 +79,37 @@ export function validateShift(input: {
 /** Sista stund att avboka utan varning: kl. 10 samma dag, Stockholmstid. */
 export function cancelDeadline(eventDate: string): string {
   return stockholmEventISO(eventDate, `${CANCEL_DEADLINE_TIME}:00`);
+}
+
+/** Dagen före ett datum, "YYYY-MM-DD". Ren kalenderräkning, ingen tidszon. */
+export function dayBefore(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Sista stund att boka pass: kl. 23 dagen före kvällen, Stockholmstid. Null
+ * för kvällar före BOOKING_DEADLINE_FROM — där gäller inget bokningsstopp.
+ */
+export function bookingDeadline(eventDate: string): string | null {
+  if (eventDate < BOOKING_DEADLINE_FROM) return null;
+  return stockholmEventISO(dayBefore(eventDate), `${BOOKING_DEADLINE_TIME}:00`);
+}
+
+/** Bokningen har stängt: klockan har passerat kl. 23 dagen före. */
+export function isBookingClosed(eventDate: string, now: Date): boolean {
+  const deadline = bookingDeadline(eventDate);
+  return deadline !== null && now.getTime() >= ms(deadline);
+}
+
+/**
+ * Veckodagen bokningen stänger, på sidans språk ("onsdag", "Wednesday").
+ * Null när kvällen inte har något bokningsstopp.
+ */
+export function bookingDeadlineWeekday(eventDate: string, locale: string): string | null {
+  if (!bookingDeadline(eventDate)) return null;
+  return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(new Date(`${dayBefore(eventDate)}T12:00:00Z`));
 }
 
 /** Den som bokar efter kl. 10 får avboka fritt fram till så här länge före passet. */

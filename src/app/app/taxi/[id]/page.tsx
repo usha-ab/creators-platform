@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ChevronLeft, HeartHandshake, ShieldCheck } from "lucide-react";
 import { ShareEventButton } from "@/components/share-event-button";
 import { createClient } from "@/lib/supabase/server";
@@ -9,7 +9,7 @@ import { assignmentRoute, type AssignmentRoute } from "@/lib/assignments/route";
 import { shiftNetOre } from "@/lib/taxi/shift-pay";
 import { approvalScopeKey, approvedRoles, type ApprovalStatus } from "@/lib/taxi/approvals";
 import { loadEvening, loadShifts, loadStrikeFacts } from "@/lib/taxi/data";
-import { canCheckIn, dancerEligibility, isLateCancel, strikeStatus, taxiEveningFull, STRIKE_LIMIT, TAXI_MAX_PER_EVENING, type DancerEligibility } from "@/lib/taxi/rules";
+import { bookingDeadlineWeekday, canCheckIn, dancerEligibility, isBookingClosed, isLateCancel, BOOKING_DEADLINE_TIME, strikeStatus, taxiEveningFull, STRIKE_LIMIT, TAXI_MAX_PER_EVENING, type DancerEligibility } from "@/lib/taxi/rules";
 import { BankIdVerifyButton } from "@/app/(dashboard)/dashboard/profile/bankid-verify-button";
 import { signUpForShifts, cancelShift, checkIn, applyForRole } from "../actions";
 import { shiftRoleName } from "@/lib/taxi/roles";
@@ -33,6 +33,7 @@ export default async function TaxiEveningPage(props: {
   const { id } = await props.params;
   const { notice } = await props.searchParams;
   const t = await getTranslations("taxiPass");
+  const locale = await getLocale();
   const evening = await loadEvening(id);
   if (!evening) notFound();
 
@@ -105,8 +106,12 @@ export default async function TaxiEveningPage(props: {
   const statusOf = new Map((approvalRows ?? []).map((r) => [r.role, r.status as ApprovalStatus]));
   const approved = approvedRoles(approvalRows ?? []);
   const eveningRoles = [...new Set(shifts.map((s) => s.role))];
+  // Bokningen stänger kl. 23 dagen före kvällen (från 2026-12-07).
+  const bookingClosed = isBookingClosed(evening.event_date, now);
+  const deadlineDay = bookingDeadlineWeekday(evening.event_date, locale);
   const open = shifts.filter(
     (s) =>
+      !bookingClosed &&
       Date.parse(s.starts_at) > now.getTime() &&
       s.booked < s.capacity &&
       !bookedIds.has(s.id) &&
@@ -124,6 +129,7 @@ export default async function TaxiEveningPage(props: {
       return { signupId: m.id, starts_at: s.starts_at, ends_at: s.ends_at, checked_in_at: m.checked_in_at };
     }),
     hasOpenShifts: open.length > 0,
+    bookingClosed,
     now,
   });
 
@@ -136,7 +142,7 @@ export default async function TaxiEveningPage(props: {
       : null;
   const notices = [
     "signedUp", "cancelled", "cancelledLate", "checkedIn", "noShift", "mustAccept",
-    "notFound", "overlap", "notApproved", "applicationSent", "applicationExists", "applicationDeclined", "eveningFull", "bankid", "bankidAgain", "age", "blocked", "closed", "full", "checkInClosed",
+    "notFound", "overlap", "notApproved", "applicationSent", "applicationExists", "applicationDeclined", "eveningFull", "bankid", "bankidAgain", "age", "blocked", "closed", "full", "checkInClosed", "bookingClosed",
   ];
   const btn = "rounded-lg px-3 py-1.5 text-xs font-bold";
   const gold = `${btn} bg-gradient-to-r from-[var(--usha-gold)] to-[var(--usha-accent)] text-black`;
@@ -149,6 +155,11 @@ export default async function TaxiEveningPage(props: {
       </Link>
       <h1 className="text-2xl font-bold">{t("eveningTitle", { title: evening.title })}</h1>
       <p className="mt-1 text-sm text-[var(--usha-muted)]">{evening.event_date}</p>
+      {deadlineDay && (
+        <p className={`mt-1 text-sm font-medium ${bookingClosed ? "text-[var(--usha-muted)]" : "text-[var(--usha-gold)]"}`}>
+          {bookingClosed ? t("bookingClosed") : t("bookingClosesAt", { day: deadlineDay, time: BOOKING_DEADLINE_TIME })}
+        </p>
+      )}
       {/* Bjud in: vem som helst som ser passen kan skicka kvällens länk vidare.
           Utan konto hamnar mottagaren på inloggningen, som tar hen tillbaka hit. */}
       <ShareEventButton
@@ -181,7 +192,7 @@ export default async function TaxiEveningPage(props: {
         </p>
         <p className="mt-1 text-[var(--usha-muted)]">{t("volunteerBody")}</p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-[var(--usha-muted)]">
-          {["ruleAge", "ruleAlcohol", "ruleLength", "ruleCancel", "ruleCheck", "ruleDecline"].map((k) => (
+          {["ruleAge", "ruleAlcohol", "ruleLength", ...(deadlineDay ? ["ruleBooking"] : []), "ruleCancel", "ruleCheck", "ruleDecline"].map((k) => (
             <li key={k}>{t(k)}</li>
           ))}
         </ul>
@@ -291,7 +302,11 @@ export default async function TaxiEveningPage(props: {
                 );
               })}
             </div>
-            {open.length === 0 ? (
+            {bookingClosed ? (
+              <p className="rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 text-sm text-[var(--usha-muted)]">
+                {t("bookingClosedBody")}
+              </p>
+            ) : open.length === 0 ? (
               <p className="text-sm text-[var(--usha-muted)]">{approved.size === 0 ? t("applyFirst") : t("noOpenShifts")}</p>
             ) : (
           <form action={signUpForShifts} className="space-y-4 rounded-xl border border-[var(--usha-border)] bg-[var(--usha-card)] p-4 text-sm">
