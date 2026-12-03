@@ -63,6 +63,23 @@ describe("delad scrollrörelse", () => {
     expect(page).not.toMatch(/^["']use client["']/m);
   });
 
+  it("omslagsramen klipper utan att bli scrollbehållare", () => {
+    // overflow: hidden gör ramen till view()-källa och då står omslaget still.
+    const ram = code.match(/\.usha-hero-frame\s*{[^}]*}/)?.[0] ?? "";
+    expect(ram).toMatch(/overflow:\s*clip/);
+    const page = read("src/app/series/[slug]/page.tsx");
+    const frame = page.match(/<div className="([^"]*usha-hero-frame[^"]*)">\s*<img[\s\S]*?usha-hero-drift/)?.[1] ?? "";
+    expect(frame).not.toBe("");
+    expect(frame).not.toMatch(/overflow-hidden/);
+  });
+
+  it("omslagsramen har fast proportion (ingen CLS när bilden laddar)", () => {
+    const page = read("src/app/series/[slug]/page.tsx");
+    const frame = page.match(/<div className="([^"]*usha-hero-frame[^"]*)">/)?.[1] ?? "";
+    expect(frame).toMatch(/aspect-\[2\/1\]/);
+    expect(page).toMatch(/usha-hero-drift h-full w-full object-cover/);
+  });
+
   it("används på listorna i appen", () => {
     for (const fil of ANVANDARE) expect(read(fil), fil).toContain("usha-rise");
   });

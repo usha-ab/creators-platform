@@ -357,13 +357,17 @@ export default async function SeriesPage(props: Props) {
           {t("backTo", { name: creator?.full_name || t("theCreator") })}
         </Link>
 
-        {/* Series header */}
+        {/* Series header. Ramen har fast proportion (2:1, som eventsidans
+            omslag) så att rubriken under inte hoppar ned när bilden laddat —
+            utan den var layout-shift 0,15 på mobil. usha-hero-frame klipper
+            med overflow: clip, inte hidden: hidden gör ramen till en
+            scrollbehållare och då står omslagets scrollrörelse still. */}
         {series.image_url && (
-          <div className="mb-6 overflow-hidden rounded-2xl">
+          <div className="usha-hero-frame mb-6 aspect-[2/1] max-h-[260px] w-full rounded-2xl sm:max-h-[340px] md:max-h-[420px]">
             <img
               src={series.image_url}
               alt={series.title}
-              className="usha-hero-drift w-full max-h-[260px] object-cover sm:max-h-[340px] md:max-h-[420px]"
+              className="usha-hero-drift h-full w-full object-cover"
             />
           </div>
         )}

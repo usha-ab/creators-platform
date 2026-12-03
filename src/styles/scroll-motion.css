@@ -29,11 +29,7 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     /* Omslagsbilden glider långsammare än sidan och zoomar in en aning när
-       man scrollar förbi den. OBS (2026-12-03): seriesidans ram har
-       overflow-hidden, och en sådan ram är själv en scrollbehållare, så
-       view() följer ramen i stället för sidan och bilden står still.
-       Oförändrat här med flit (seriesidan ska bete sig som förut); lagas
-       med overflow-clip på ramen i en egen PR. */
+       man scrollar förbi den. Ramen runt ska ha usha-hero-frame (nedan). */
     .usha-hero-drift {
       animation-name: usha-hero-drift;
       animation-duration: auto;
@@ -54,6 +50,16 @@
       animation-range: entry 0% entry 70%;
     }
   }
+}
+
+/* Ramen runt usha-hero-drift. overflow: clip klipper bilden vid rundningen
+   precis som hidden, men gör inte ramen till en scrollbehållare. Med hidden
+   följde view() ramen (som aldrig scrollar) och omslaget stod still.
+   hidden står först som reserv för webbläsare utan clip — de saknar också
+   scrolltidslinje, så där finns ingen rörelse att tappa. */
+.usha-hero-frame {
+  overflow: hidden;
+  overflow: clip;
 }
 
 @keyframes usha-hero-drift {
