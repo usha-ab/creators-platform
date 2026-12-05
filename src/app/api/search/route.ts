@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     const [listingsRes, creatorsRes] = await Promise.all([
       supabase
         .from('listings')
-        .select('id, title, category, price, user_id, profiles(full_name)')
+        .select('id, title, category, price, user_id, profiles!user_id(full_name)')
         .eq('is_active', true)
         .eq('is_public', true)
         .or(`title.ilike.${pattern},description.ilike.${pattern},category.ilike.${pattern},event_location.ilike.${pattern}`)
