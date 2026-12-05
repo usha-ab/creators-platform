@@ -87,6 +87,43 @@ describe("event-json-ld", () => {
     expect(eventOrganizer({ organizerName: "", profile: null })).toBeUndefined();
   });
 
+  // Search Console 2026-11-22: "Fältet url saknas (i organizer)". Pablos profil
+  // är dold, så The Lab och Brazilian Zouk Stockholm stod utan url.
+  it("arrangör utan publik profil får url till arrangörens sida hos oss", () => {
+    expect(eventOrganizer({ organizerName: "The Lab", profile: null, fallbackPath: "/series/the-lab-torsdag" })).toEqual({
+      "@type": "Organization",
+      name: "The Lab",
+      url: "https://usha.se/series/the-lab-torsdag",
+    });
+    // Profilen vinner över reserven.
+    expect(
+      eventOrganizer({ organizerName: "The Lab", profile: { id: "p1", full_name: "Ana", slug: "ana" }, fallbackPath: "/x" })?.url
+    ).toBe("https://usha.se/creators/ana");
+  });
+
+  it("eventJsonLd: organizer har alltid url, även utan profil", () => {
+    const base = {
+      name: "Kväll",
+      event_date: "2026-12-10",
+      event_time: "19:00:00",
+      place: { city: "Stockholm" },
+      organizerName: "The Lab",
+      profile: null,
+      offers: [{ price: 130 }],
+      availability: "https://schema.org/InStock" as const,
+    };
+    // I en serie: seriens sida.
+    expect(eventJsonLd({ ...base, path: "/event/kvall", superEventPath: "/series/the-lab-torsdag" })!.organizer).toMatchObject({
+      url: "https://usha.se/series/the-lab-torsdag",
+    });
+    // Utan serie: evenemangets egen sida.
+    expect(eventJsonLd({ ...base, path: "/event/kvall" })!.organizer).toMatchObject({ url: "https://usha.se/event/kvall" });
+    // Uttryckligt organizerPath vinner (seriesidans subEvent).
+    expect(
+      eventJsonLd({ ...base, path: "/event/kvall", organizerPath: "/series/s" })!.organizer
+    ).toMatchObject({ url: "https://usha.se/series/s" });
+  });
+
   // Riktiga rader ur produktionen (SELECT 2026-11-21), bara de fält byggaren läser.
   const OSVALDO = { id: "1ff9ff46-4d82-46a2-b2a0-25fe3d373d78", full_name: "Osvaldo Palma Parola ", slug: "osvaldopalma" };
   const PABLO = { id: "15d852ed-1f33-446f-9bcb-821c2444c84f", full_name: "Pablo Acosta", slug: "pabloacosta" };

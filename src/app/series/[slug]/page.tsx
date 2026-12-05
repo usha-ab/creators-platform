@@ -309,7 +309,12 @@ export default async function SeriesPage(props: Props) {
   const tEvent = await getTranslations({ locale, namespace: "eventPage" });
 
   const now = new Date();
-  const seriesOrganizer = eventOrganizer({ organizerName: series.organizer_name, profile: creator ?? null });
+  const seriesPath = `/series/${canonicalSeriesSlug(params.slug)}`;
+  const seriesOrganizer = eventOrganizer({
+    organizerName: series.organizer_name,
+    profile: creator ?? null,
+    fallbackPath: seriesPath,
+  });
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "EventSeries",
@@ -352,6 +357,7 @@ export default async function SeriesPage(props: Props) {
           },
           organizerName: o.organizer_name,
           profile: creator ?? null,
+          organizerPath: seriesPath,
           offers: [{ price: tiers.length ? Math.min(...tiers) : sale.price }],
           availability: availabilityFromSale(sale),
           validFrom: saleValidFrom(o),

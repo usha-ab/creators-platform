@@ -100,19 +100,26 @@ export function eventOffer(input: {
 /**
  * Arrangören. `Organization` när evenemanget har ett eget arrangörsnamn
  * (en förening, en lokal), annars `Person` — kreatören som lagt upp det.
+ *
+ * `url` krävs av Search Console ("Fältet url saknas (i organizer)", 2026-11-22).
+ * Kreatörens profil vinner. När profilen inte är publik (som Pablos, se
+ * project_pablo_profil_dold) pekar url i stället på arrangörens sida hos oss:
+ * serien om kvällen hör till en, annars sidan själv (`fallbackPath`).
  */
 export function eventOrganizer(input: {
   organizerName?: string | null;
   profile?: { id: string; full_name: string | null; slug: string | null } | null;
+  fallbackPath?: string;
 }) {
   const name = input.organizerName?.trim() || input.profile?.full_name?.trim();
   if (!name) return undefined;
+  const path = input.profile
+    ? `/creators/${input.profile.slug || input.profile.id}`
+    : input.fallbackPath;
   return {
     "@type": input.organizerName?.trim() ? "Organization" : "Person",
     name,
-    ...(input.profile
-      ? { url: absoluteUrl(`/creators/${input.profile.slug || input.profile.id}`) }
-      : {}),
+    ...(path ? { url: absoluteUrl(path) } : {}),
   };
 }
 
@@ -266,6 +273,11 @@ export type EventJsonLdInput = {
   availability: EventAvailability;
   validFrom?: string;
   superEventPath?: string;
+  /**
+   * Arrangörens sida när profilen inte är publik. Standard: serien
+   * (superEventPath) om den finns, annars evenemangets egen sida.
+   */
+  organizerPath?: string;
 };
 
 /**
@@ -283,7 +295,11 @@ export function eventJsonLd(input: EventJsonLdInput): Record<string, unknown> | 
   const endDate = eventEndISO(date, input.event_time, input.event_end_time);
   const location = eventPlace(input.place);
   const organizer =
-    eventOrganizer({ organizerName: input.organizerName, profile: input.profile ?? null }) ??
+    eventOrganizer({
+      organizerName: input.organizerName,
+      profile: input.profile ?? null,
+      fallbackPath: input.organizerPath ?? input.superEventPath ?? input.path,
+    }) ??
     input.fallbackOrganizer;
   const performer = eventPerformer({ organizerName: input.organizerName, profile: input.profile ?? null });
   const offers = input.offers.map((o) =>
