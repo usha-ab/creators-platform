@@ -17,4 +17,4 @@ rules, "Send to a Worker". Skriv inte adressen i repot.
 ## Gmails bekräftelsekod
 
 När vidarebefordran läggs upp skickar Gmail en kod till adressen. Kör
-`npx wrangler tail` innan; koden står i ämnet som loggas.
+`npx wrangler tail` innan; koden står i mejltexten som loggas.
