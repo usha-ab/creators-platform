@@ -44,7 +44,9 @@ Mottagaradressen hos Cloudflare skrivs inte här: repot är publikt.
   alltså inte för att få ett kort.
 - **Dubbletter.** En rad per order i `friskvard_orders` (unik nyckel) och ett
   unikt index på `bookings`. Samma mejl kan komma hur många gånger som helst.
-- **Två köp.** Olika ordernummer ger två kort. Det andra flaggas.
+- **Två köp.** Olika ordernummer ger två kort. Kunden ångrar själv ett köp som blev fel.
+- **Ångerfrist, Epassi.** Räknas från när kortet utfärdas, inte från köpet, så att
+  ett kort som utfärdas sent inte får en frist som redan gått ut.
 - **Personuppgifter.** Köparens namn och adress nollas i `friskvard_orders` när
   ordern är hanterad. Avfärdade rader och provkörningar gallras efter 90 dagar.
 

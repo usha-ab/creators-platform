@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BENIFY_MAX_AGE_DAYS } from "@/lib/benify/issue";
-import type { FriskvardOrder, OrderWarning, Provider, ReviewReason } from "./types";
+import type { FriskvardOrder, Provider, ReviewReason } from "./types";
 
 /**
  * Vad ska hända med ordern? Läser bara, skriver aldrig: torrkörningen och den
@@ -17,12 +17,10 @@ export interface FriskvardCard {
 export type Decision =
   /** Ordern har redan ett kort. */
   | { action: "already"; bookingId: string; status: string }
-  | { action: "issue"; card: FriskvardCard; pendingId: string | null; warnings: OrderWarning[] }
+  | { action: "issue"; card: FriskvardCard; pendingId: string | null }
   | { action: "review"; reason: ReviewReason; card: FriskvardCard | null };
 
 const DAY_MS = 24 * 3600_000;
-/** Två köp av samma kort inom så här många dagar flaggas som möjligt dubbelköp. */
-export const DOUBLE_WINDOW_DAYS = 7;
 
 /**
  * Ägarens friskvårdskort, även de som slutat säljas: ett kort som betalats
@@ -164,15 +162,7 @@ export async function decideOrder(
     pendingId = pending.pendingId;
   }
 
-  const { data: recent, error } = await admin
-    .from("bookings")
-    .select("id, created_at, payment_method")
-    .eq("listing_id", card.id)
-    .eq("guest_email", email)
-    .in("status", ["confirmed", "completed"]);
-  if (error) throw error;
-  const double = ((recent ?? []) as { created_at: string }[]).some(
-    (b) => Math.abs(new Date(b.created_at).getTime() - order.purchasedAt.getTime()) <= DOUBLE_WINDOW_DAYS * DAY_MS
-  );
-  return { action: "issue", card, pendingId, warnings: double ? ["possible_double"] : [] };
+  // Två köp av samma person ger två kort så länge ordernumren skiljer sig.
+  // Beslut: kunden ångrar själv ett köp som blev fel.
+  return { action: "issue", card, pendingId };
 }

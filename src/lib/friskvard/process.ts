@@ -139,7 +139,6 @@ export async function issueOrder(
       name: order.name,
       email: order.email,
       amountOre: order.amountOre,
-      purchasedAt: order.purchasedAt,
       pendingId,
     },
     { appUrl: deps.appUrl, locale, sendMail: deps.sendEpassi, now: deps.now }
@@ -239,7 +238,6 @@ export async function processOrderMail(raw: Buffer, deps: ProcessDeps): Promise<
     if (order) {
       const d = await decideOrder(admin, order, { ownerId: deps.ownerId, now });
       would = d.action === "review" ? d.reason : d.action;
-      if (d.action === "issue") warnings = d.warnings;
       if (d.action === "already") warnings = ["already_issued"];
     } else {
       would = (parsed as { reason: ReviewReason }).reason;
@@ -300,11 +298,7 @@ export async function processOrderMail(raw: Buffer, deps: ProcessDeps): Promise<
         userId: deps.ownerId,
         type: "booking_new",
         titleKey: mailed ? "friskvardIssuedTitle" : "friskvardMailFailedTitle",
-        bodyKey: !mailed
-          ? "friskvardMailFailedMsg"
-          : warnings.includes("possible_double")
-            ? "friskvardDoubleMsg"
-            : "friskvardIssuedMsg",
+        bodyKey: mailed ? "friskvardIssuedMsg" : "friskvardMailFailedMsg",
         params: { ...label, name: order?.name ?? "" },
         link,
         pushTag: `friskvard-${id}`,
@@ -337,7 +331,7 @@ export async function processOrderMail(raw: Buffer, deps: ProcessDeps): Promise<
         link: `/biljett/${done.bookingId}`,
       });
     }
-    return issued(done.bookingId, done.mailed, decision.warnings);
+    return issued(done.bookingId, done.mailed, []);
   }
   if (done.error === "duplicate") {
     const existing = await findByRef(admin, provider, order.orderRef);

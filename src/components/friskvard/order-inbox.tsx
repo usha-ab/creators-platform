@@ -103,7 +103,6 @@ export async function FriskvardOrderInbox({
                       {b?.status === "canceled" ? t("canceled") : byHand ? t("alreadyIssued") : noMail ? t("mailFailed") : t("mailSent")}
                     </span>
                   </div>
-                  {o.warnings.includes("possible_double") && <p className="mt-1 text-xs text-red-400">{t("possibleDouble")}</p>}
                   {b?.status === "confirmed" && b.guest_email && !byHand && (
                     <details className="mt-1" open={noMail}>
                       <summary className="cursor-pointer text-xs text-[var(--usha-gold)]">{t("resend")}</summary>
@@ -170,7 +169,6 @@ function OpenOrder({
           .join(" · ")}
       </p>
       <p className="mt-2 text-sm">{why}</p>
-      {o.warnings.includes("possible_double") && <p className="mt-1 text-xs text-red-400">{t("possibleDouble")}</p>}
 
       <div className="mt-3 space-y-3">
         {!handled && (

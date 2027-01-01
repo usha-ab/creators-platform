@@ -86,12 +86,12 @@ describe("Benifex, skarpt", () => {
     expect(d.notify).not.toHaveBeenCalled();
   });
 
-  it("två köp med olika ordernummer ger två kort, och det andra flaggas", async () => {
+  it("två köp med olika ordernummer ger två kort direkt, utan flagga", async () => {
     const d = deps();
     await processOrderMail(await benifexMail(), d);
-    expect(await processOrderMail(await benifexMail({ ref: "b:bfy1234-56790" }), d)).toMatchObject({ result: "issued", warnings: ["possible_double"] });
+    expect(await processOrderMail(await benifexMail({ ref: "b:bfy1234-56790" }), d)).toEqual({ result: "issued", mailed: true, warnings: [] });
     expect(bookings()).toHaveLength(2);
-    expect(d.notify).toHaveBeenLastCalledWith(expect.objectContaining({ bodyKey: "friskvardDoubleMsg" }));
+    expect(d.notify).toHaveBeenLastCalledWith(expect.objectContaining({ bodyKey: "friskvardIssuedMsg" }));
   });
 
   it("ett mejl som inte går iväg syns och går att skicka om, även till en rättad adress", async () => {
@@ -205,7 +205,7 @@ describe("Epassi, skarpt", () => {
     expect(await processOrderMail(await epassiMail(), d)).toMatchObject({ result: "issued", mailed: true });
     expect(bookings()[0]).toMatchObject({
       listing_id: K8, payment_method: "epassi", external_order_ref: "A1B2C3", status: "confirmed", customer_id: null,
-      guest_name: "Bo-Göran Exempel", amount_paid: 65000, sessions_total: 8, created_at: "2026-12-28T13:17:26.000Z",
+      guest_name: "Bo-Göran Exempel", amount_paid: 65000, sessions_total: 8, created_at: NOW.toISOString(),
     });
     expect(String(bookings()[0].pass_expires_at).slice(0, 10)).toBe("2027-09-02");
     expect(d.sendEpassi).toHaveBeenCalledWith(expect.objectContaining({ to: "bo@exempel.example", outcome: "confirmed", locale: "sv" }));
@@ -215,7 +215,8 @@ describe("Epassi, skarpt", () => {
     bookings().push(pending());
     expect(await processOrderMail(await epassiMail(), deps())).toMatchObject({ result: "issued" });
     expect(bookings()).toHaveLength(1);
-    expect(bookings()[0]).toMatchObject({ id: "p1", status: "confirmed", external_order_ref: "A1B2C3", amount_paid: 65000 });
+    // Hela ångerfristen från utfärdandet, även om den vilande raden är äldre.
+    expect(bookings()[0]).toMatchObject({ id: "p1", status: "confirmed", external_order_ref: "A1B2C3", amount_paid: 65000, created_at: NOW.toISOString() });
   });
 
   it("inloggad köpare med samma kontoadress får också en notis", async () => {
@@ -248,6 +249,20 @@ describe("Epassi, skarpt", () => {
   it("ett kort som redan bekräftats för hand utan kod ger inte ett till", async () => {
     bookings().push(pending({ status: "confirmed", scheduled_at: "2026-12-28T20:00:00Z" }));
     expect(await processOrderMail(await epassiMail(), deps())).toEqual({ result: "review", reason: "maybe_issued" });
+  });
+});
+
+describe("redan utfärdade för hand, med samma nummer", () => {
+  it.each([
+    ["epassi", "A1B2C3", () => epassiMail()],
+    ["benify", "b:bfy1234-56789", () => benifexMail()],
+  ] as const)("ett gammalt %s-mejl som körs om ger inget nytt kort", async (method, ref, mail) => {
+    bookings().push({ id: "hand", payment_method: method, external_order_ref: ref, status: "confirmed" });
+    const d = deps();
+    expect(await processOrderMail(await mail(), d)).toMatchObject({ result: "issued", warnings: ["already_issued"] });
+    expect(bookings()).toHaveLength(1);
+    expect(d.sendEpassi).not.toHaveBeenCalled();
+    expect(d.sendBenify).not.toHaveBeenCalled();
   });
 });
 

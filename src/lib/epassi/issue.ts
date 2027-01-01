@@ -20,7 +20,6 @@ export interface EpassiIssueInput {
   name: string;
   email: string;
   amountOre: number;
-  purchasedAt: Date;
   /** Vilande bokning att bekräfta i stället för att skapa en ny. */
   pendingId: string | null;
 }
@@ -50,6 +49,9 @@ export async function issueEpassiPass(
     guest_name: input.name,
     guest_email: input.email,
     amount_paid: input.amountOre,
+    // Ångerfristen räknas från created_at (withdrawal.ts). Utfärdas kortet långt
+    // efter köpet ska kunden ändå få hela fristen, så den börjar nu.
+    created_at: now.toISOString(),
     platform_fee_amount: platformCommissionOre(input.amountOre, 1),
     scheduled_at: now.toISOString(),
     ...pass,
@@ -75,8 +77,6 @@ export async function issueEpassiPass(
           customer_id: null,
           booking_type: "ticket",
           payment_method: "epassi",
-          // Köpdagen: ångerfristen räknas från created_at (withdrawal.ts).
-          created_at: input.purchasedAt.toISOString(),
           is_free: false,
         })
         .select("id, customer_id")

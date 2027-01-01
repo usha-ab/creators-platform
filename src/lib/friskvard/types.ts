@@ -42,7 +42,7 @@ export const REVIEW_REASONS = [
 export type ReviewReason = (typeof REVIEW_REASONS)[number];
 
 /** Saker att titta på för en order som ändå utfärdades. */
-export type OrderWarning = "possible_double" | "already_issued";
+export type OrderWarning = "already_issued";
 
 export interface FriskvardOrderRow {
   id: string;
