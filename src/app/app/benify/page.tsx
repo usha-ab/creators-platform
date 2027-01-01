@@ -4,6 +4,7 @@ import { HeartPulse } from "lucide-react";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stockholmDay } from "@/lib/tickets/event-day";
+import { FriskvardOrderInbox } from "@/components/friskvard/order-inbox";
 import { issueBenifyPassAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ const ERROR_KEY = {
 export default async function BenifyPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ ok?: string; err?: string; email?: string; url?: string }>;
+  searchParams?: Promise<{ ok?: string; err?: string; email?: string; url?: string; order?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app/benify");
@@ -92,6 +93,8 @@ export default async function BenifyPage({
         <p className="mb-4 break-all rounded-xl border border-red-400/40 p-3 text-sm">{t("issuedNoMail", { url: sp.url ?? "" })}</p>
       )}
       {err && <p className="mb-4 rounded-xl border border-red-400/40 p-3 text-sm text-red-400">{t(ERROR_KEY[err])}</p>}
+
+      {isAdmin && <FriskvardOrderInbox admin={admin} provider="benify" outcome={sp.order} />}
 
       <h2 className="mb-3 text-sm font-semibold">{t("formHeading")}</h2>
       {(cards ?? []).length === 0 ? (

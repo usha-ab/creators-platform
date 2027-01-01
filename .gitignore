@@ -66,7 +66,7 @@ marketing/generated/
 /blob-report/
 /playwright/.cache/
 
-workers/cron/node_modules
+workers/*/node_modules
 
 # Tillfälliga kontroll- och felsökningsskript.
 #
