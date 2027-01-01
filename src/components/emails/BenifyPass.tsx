@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Translate } from "@/lib/i18n/server";
 import { formatEmailDate, formatSek } from "@/lib/email/i18n";
+import { withCompanyPhone } from "@/lib/company";
 import { Shell } from "./Withdrawal";
 
 /**
@@ -34,7 +35,7 @@ const LINE = { fontSize: 13, color: "#fafaf9", margin: "0 0 6px" } as const;
 const A = { color: "#c8a445" } as const;
 
 /** Ett ögonblick mitt på dagen, så att datumet blir rätt i svensk tid. */
-function dayDate(day: string): Date {
+export function dayDate(day: string): Date {
   return new Date(`${day}T12:00:00Z`);
 }
 
@@ -77,7 +78,7 @@ export function benifyPassTexts(p: BenifyPassMailProps) {
     valid: t("benifyPassValid", { expiresAt: day(p.expiresAt) }),
     link: t("benifyPassLink", { ticketUrl: p.ticketUrl }),
     door: t("benifyPassDoor"),
-    seller: t("benifyPassSeller"),
+    seller: withCompanyPhone(t("benifyPassSeller")),
     withdrawal: t("benifyPassWithdrawal", {
       withdrawalDeadline: day(dayDate(p.withdrawalLastDay)),
       ticketUrl: p.ticketUrl,

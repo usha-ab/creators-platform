@@ -181,7 +181,15 @@ export async function mailIssuedOrder(
       withdrawalLastDay: withdrawalLastDay(purchasedAt),
     });
   }
-  return deps.sendEpassi({ ...shared, outcome: "confirmed", sessions: b.sessions_total, customerId: b.customer_id });
+  return deps.sendEpassi({
+    ...shared,
+    outcome: "confirmed",
+    sessions: b.sessions_total,
+    priceOre: b.amount_paid,
+    orderRef: b.external_order_ref,
+    issuedAt: new Date(b.created_at),
+    customerId: b.customer_id,
+  });
 }
 
 export async function processOrderMail(raw: Buffer, deps: ProcessDeps): Promise<ProcessResult> {

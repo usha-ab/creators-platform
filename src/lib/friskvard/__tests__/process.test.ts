@@ -209,6 +209,9 @@ describe("Epassi, skarpt", () => {
     });
     expect(String(bookings()[0].pass_expires_at).slice(0, 10)).toBe("2027-09-02");
     expect(d.sendEpassi).toHaveBeenCalledWith(expect.objectContaining({ to: "bo@exempel.example", outcome: "confirmed", locale: "sv" }));
+    expect(d.sendEpassi).toHaveBeenCalledWith(
+      expect.objectContaining({ sessions: 8, priceOre: 65000, orderRef: "A1B2C3", issuedAt: NOW })
+    );
   });
 
   it("en säker vilande bokning bekräftas i stället för ett nytt kort", async () => {

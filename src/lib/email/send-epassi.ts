@@ -5,20 +5,17 @@ import { getEmailIntl } from "./i18n";
 import { SUPPORT_EMAIL } from "./send-withdrawal";
 import type { Locale } from "@/i18n/config";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient";
-import { EpassiPassEmail, epassiPassText, getEpassiPassSubject, type EpassiOutcome } from "@/components/emails/EpassiPass";
+import { EpassiPassEmail, epassiPassText, getEpassiPassSubject, type EpassiPassDetails } from "@/components/emails/EpassiPass";
 
-export interface EpassiPassMail {
+export type EpassiPassMail = EpassiPassDetails & {
   to: string;
-  outcome: EpassiOutcome;
   name: string;
   cardName: string;
-  sessions: number | null;
-  expiresAt: Date | null;
   ticketUrl: string;
   customerId: string | null;
-  /** Språket när det redan är bestämt. Annars köparens eget, med engelska som reserv. */
+  /** Språket när det redan är bestämt. Annars köparens eget, med svenska som reserv. */
   locale?: Locale;
-}
+};
 
 /**
  * Beskedet till köparen när ett Epassi-köp bekräftats eller avvisats.
@@ -27,9 +24,9 @@ export interface EpassiPassMail {
 export async function sendEpassiPassEmail(m: EpassiPassMail): Promise<boolean> {
   try {
     const { t, locale } = await getEmailIntl(
-      m.locale ?? (await resolveRecipientLocale({ userId: m.customerId, email: m.to }))
+      m.locale ?? (await resolveRecipientLocale({ userId: m.customerId, email: m.to, fallback: "sv" }))
     );
-    const props = { ...m, t, locale };
+    const props = { ...m, formUrl: `${new URL(m.ticketUrl).origin}/angerblankett`, t, locale };
     const html = await renderEmailToHtml(createElement(EpassiPassEmail, props));
     const { error } = await getResend().emails.send({
       from: getFromEmail(),

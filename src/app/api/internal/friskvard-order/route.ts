@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { friskvardDeps } from "@/lib/friskvard/deps";
+import { readHeartbeat, recordHeartbeat } from "@/lib/friskvard/heartbeat";
 import { processOrderMail } from "@/lib/friskvard/process";
 import { friskvardMode } from "@/lib/friskvard/types";
 
@@ -42,7 +43,14 @@ export async function POST(req: NextRequest) {
   if (raw.length > MAX_BYTES) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   try {
-    const outcome = await processOrderMail(raw, { ...friskvardDeps(), mode });
+    const deps = friskvardDeps();
+    // Vårt eget kontrollmejl (cron/friskvard-heartbeat), ingen order.
+    const heartbeat = readHeartbeat(raw, process.env.FRISKVARD_INBOUND_SECRET ?? "");
+    if (heartbeat) {
+      await recordHeartbeat(deps.admin, heartbeat);
+      return NextResponse.json({ result: "heartbeat" });
+    }
+    const outcome = await processOrderMail(raw, { ...deps, mode });
     console.log("friskvard-order:", JSON.stringify(outcome));
     return NextResponse.json(outcome, { status: outcome.result === "retry" ? 503 : 200 });
   } catch (e) {

@@ -18,6 +18,8 @@ export interface Env {
 }
 
 const PORTALS = ["fps@benify.com", "noreply@epassi.se"];
+/** Plattformens eget kontrollmejl (src/lib/friskvard/heartbeat.ts). Signaturen prövas där, inte här. */
+const HEARTBEAT_SUBJECT = "Friskvardskontroll ";
 const GMAIL_CONFIRMATION = "forwarding-noreply@google.com";
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -32,7 +34,8 @@ export default {
       console.log("Gmails bekräftelse:", (mail.text ?? mail.html ?? "").slice(0, 1500));
       return;
     }
-    if (!PORTALS.some((p) => from.includes(p))) {
+    const heartbeat = (message.headers.get("subject") ?? "").startsWith(HEARTBEAT_SUBJECT);
+    if (!heartbeat && !PORTALS.some((p) => from.includes(p))) {
       message.setReject("Not accepted here");
       return;
     }
