@@ -28,6 +28,8 @@ export async function resolveRecipientLocale(opts: {
   email?: string | null;
   /** Language of the surrounding context, e.g. an event with a forced language. */
   preferred?: string | null;
+  /** When nobody knows: the friskvård portals only serve employees in Sweden. */
+  fallback?: Locale;
 }): Promise<Locale> {
   const preferred = asLocale(opts.preferred);
   if (preferred) return preferred;
@@ -67,5 +69,5 @@ export async function resolveRecipientLocale(opts: {
     console.error("resolveRecipientLocale failed:", err);
   }
 
-  return EMAIL_FALLBACK_LOCALE;
+  return opts.fallback ?? EMAIL_FALLBACK_LOCALE;
 }

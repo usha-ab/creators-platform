@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "usha-friskvard-mail",
+  // Bolagets konto, samma som usha-cron.
+  "account_id": "8565b50b1ae92c826fcd25ada1b15b14",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "observability": { "enabled": true },
+  // Bara e-post. Ingen publik adress.
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "APP_URL": "https://usha.se" }
+}

@@ -13,11 +13,11 @@ trust-sidorna: 2026-11-09 (Vercel, Supabase, Resend, Signicat, Sentry).
 | Resend | Transaktionsmejl | E-postadresser, namn, innehåll i mejl | USA | SOC 2 Type II (period feb 2025–feb 2026); ingen ISO 27001 | DPA i villkoren, standardavtalsklausuler |
 | Signicat | BankID-inloggning och -verifiering | Namn, personnummer vid verifiering | Norge/EU | ISO 27001, eIDAS-kvalificerad | Avtal (se minne project_signicat_contract) |
 | Google Workspace | E-post, dokument, kalender för bolaget; säkerhetskopior (krypterat) | Kundkorrespondens; krypterade säkerhetskopior av databasen (Google kan inte läsa dem) | EU-datalagring valbar | ISO 27001, SOC 2 | DPA i villkoren |
-| Cloudflare | Workers (cron, CRM, körjournal), R2 (storage-backup) | Backup-kopior av uppladdade filer | EU | SOC 2 Type II, ISO 27001 | DPA i villkoren |
+| Cloudflare | Workers (cron, CRM, körjournal), R2 (storage-backup), Email Routing (ordermejl från Benifex och Epassi, skickas vidare direkt och sparas inte) | Backup-kopior av uppladdade filer; namn, e-post och ev. telefon i ordermejlen under överföringen | EU | SOC 2 Type II, ISO 27001 | DPA i villkoren |
 | Sentry | Felrapporter | Tekniska fel, ev. användar-id | EU-region (Frankfurt) | SOC 2 Type II, ISO 27001 | DPA i villkoren |
 | GitHub | Källkod, CI, säkerhetskontroll | Inga kunduppgifter (bara kod) | USA | SOC 2 Type II | Villkor |
 | Meta / TikTok | Publicering av evenemang | Inga kunduppgifter skickas; bara våra egna inlägg | USA | – | Plattformsvillkor |
-| Epassi | Friskvårdsbetalning (manuell bekräftelse) | Köparens namn syns i Epassis portal | Finland/EU | – | Leverantörsavtal |
+| Epassi | Friskvårdsbetalning (ordermejl läses automatiskt när det är påslaget, annars manuell bekräftelse) | Köparens namn och e-post | Finland/EU | – | Leverantörsavtal |
 
 ## Regler
 

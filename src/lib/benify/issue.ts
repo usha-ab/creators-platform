@@ -97,6 +97,11 @@ export async function issueBenifyPass(
     appUrl: string;
     sendMail: (mail: BenifyPassMail) => Promise<boolean>;
     now?: Date;
+    /**
+     * Utfärda även ett kort som slutat säljas. Bara för ordrar som redan är
+     * betalda (friskvårdsordrar): kortet öppnas inte för försäljning.
+     */
+    allowInactive?: boolean;
   }
 ): Promise<BenifyIssueResult> {
   const input = validateBenifyInput(raw, ctx.now ?? new Date());
@@ -111,7 +116,7 @@ export async function issueBenifyPass(
     !listing ||
     listing.listing_type !== "package" ||
     !(listing.session_count > 0) ||
-    !listing.is_active ||
+    (!listing.is_active && !ctx.allowInactive) ||
     !listing.is_wellness_eligible
   ) {
     return { ok: false, error: "card" };

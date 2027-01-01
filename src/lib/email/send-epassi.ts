@@ -3,6 +3,7 @@ import { getResend, getFromEmail } from "./resend";
 import { renderEmailToHtml } from "./render";
 import { getEmailIntl } from "./i18n";
 import { SUPPORT_EMAIL } from "./send-withdrawal";
+import type { Locale } from "@/i18n/config";
 import { resolveRecipientLocale } from "@/lib/i18n/recipient";
 import { EpassiPassEmail, epassiPassText, getEpassiPassSubject, type EpassiOutcome } from "@/components/emails/EpassiPass";
 
@@ -15,6 +16,8 @@ export interface EpassiPassMail {
   expiresAt: Date | null;
   ticketUrl: string;
   customerId: string | null;
+  /** Språket när det redan är bestämt. Annars köparens eget, med engelska som reserv. */
+  locale?: Locale;
 }
 
 /**
@@ -23,7 +26,9 @@ export interface EpassiPassMail {
  */
 export async function sendEpassiPassEmail(m: EpassiPassMail): Promise<boolean> {
   try {
-    const { t, locale } = await getEmailIntl(await resolveRecipientLocale({ userId: m.customerId, email: m.to }));
+    const { t, locale } = await getEmailIntl(
+      m.locale ?? (await resolveRecipientLocale({ userId: m.customerId, email: m.to }))
+    );
     const props = { ...m, t, locale };
     const html = await renderEmailToHtml(createElement(EpassiPassEmail, props));
     const { error } = await getResend().emails.send({

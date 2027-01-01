@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { HeartPulse, Check, X } from "lucide-react";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { FriskvardOrderInbox } from "@/components/friskvard/order-inbox";
 import { confirmEpassiPass, rejectEpassiPass } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -35,10 +36,11 @@ function listingOf(r: Row) {
   return Array.isArray(r.listings) ? r.listings[0] ?? null : r.listings;
 }
 
-export default async function EpassiPage() {
+export default async function EpassiPage({ searchParams }: { searchParams?: Promise<{ order?: string }> }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app/epassi");
   const t = await getTranslations("epassiAdmin");
+  const sp = (await searchParams) ?? {};
 
   const admin = createAdminClient();
   const { data: prof } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
@@ -90,6 +92,8 @@ export default async function EpassiPage() {
       <a href="/app/benify" className="mb-6 -mt-3 block text-sm text-[var(--usha-gold)] hover:underline">
         {t("benifyLink")}
       </a>
+
+      {isAdmin && <FriskvardOrderInbox admin={admin} provider="epassi" outcome={sp.order} />}
 
       <h2 className="mb-3 text-sm font-semibold">{t("pendingHeading", { n: (pending ?? []).length })}</h2>
       {(pending ?? []).length === 0 ? (

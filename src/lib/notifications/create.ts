@@ -47,7 +47,7 @@ export type NotificationType =
   | 'agreement_declined'
   | 'agreement_withdrawn';
 
-interface CreateNotificationParams {
+export interface CreateNotificationParams {
   userId: string;
   type: NotificationType;
   /**

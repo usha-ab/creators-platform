@@ -5,6 +5,12 @@ import { createClient } from "@supabase/supabase-js";
 /** Hur länge en CSP-rapport är värd något. Efter det är den brus. */
 const CSP_RETENTION_DAYS = 30;
 
+/**
+ * Friskvårdsordrar som avfärdats eller bara provkörts. Längre än de 60 dagar
+ * en order går att utfärda på, så att ett omskickat mejl inte öppnar den igen.
+ */
+const FRISKVARD_RETENTION_DAYS = 90;
+
 function admin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -55,8 +61,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  // Ett fel här (till exempel före migrationen) stoppar inte resten av gallringen.
+  const { data: orders, error: ordersError } = await db
+    .from("friskvard_orders")
+    .delete()
+    .in("status", ["dismissed", "dry_run"])
+    .lt("updated_at", new Date(Date.now() - FRISKVARD_RETENTION_DAYS * 86_400_000).toISOString())
+    .select("id");
+  if (ordersError) console.error("data-retention: friskvårdsordrar:", ordersError.message);
+
   return NextResponse.json({
     dry_run: false,
+    friskvard_orders: { retention_days: FRISKVARD_RETENTION_DAYS, raderade: orders?.length ?? 0 },
     csp_reports: { retention_days: CSP_RETENTION_DAYS, raderade: gone?.length ?? 0 },
   });
 }
