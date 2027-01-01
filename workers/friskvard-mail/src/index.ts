@@ -1,3 +1,5 @@
+import PostalMime from "postal-mime";
+
 /**
  * usha-friskvard-mail: brevbäraren mellan Gmail och plattformen.
  *
@@ -23,10 +25,11 @@ export default {
   async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
     const from = (message.headers.get("from") ?? "").toLowerCase();
 
-    // Gmail skickar en kod hit när vidarebefordran läggs upp. Den står i ämnet
+    // Gmail skickar en kod hit när vidarebefordran läggs upp. Den står i texten
     // och syns i workerns logg; utan den går adressen inte att godkänna.
     if (from.includes(GMAIL_CONFIRMATION)) {
-      console.log("Gmails bekräftelse:", message.headers.get("subject"));
+      const mail = await PostalMime.parse(message.raw);
+      console.log("Gmails bekräftelse:", (mail.text ?? mail.html ?? "").slice(0, 1500));
       return;
     }
     if (!PORTALS.some((p) => from.includes(p))) {
