@@ -11,7 +11,7 @@ import type { Locale } from "@/i18n/config";
  *
  * Finns en vilande bokning från köpboxen bekräftas den, annars skapas kortet
  * som gästbokning. Kortet får vara stängt för försäljning: det är betalt.
- * Den manuella bekräftelsen på /app/epassi (utan kod) är oförändrad.
+ * Den manuella bekräftelsen på /app/epassi känner inte koden.
  */
 export interface EpassiIssueInput {
   listing: { id: string; title: string; session_count: number | null };
@@ -94,7 +94,10 @@ export async function issueEpassiPass(
       outcome: "confirmed",
       name: input.name,
       cardName: input.listing.title,
-      sessions: input.listing.session_count,
+      sessions: pass.sessions_total,
+      priceOre: input.amountOre,
+      orderRef: input.orderRef,
+      issuedAt: now,
       expiresAt: new Date(pass.pass_expires_at),
       ticketUrl: `${ctx.appUrl.replace(/\/$/, "")}/biljett/${data.id}`,
       customerId: data.customer_id,

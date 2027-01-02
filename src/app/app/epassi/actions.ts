@@ -6,7 +6,8 @@ import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
 import { passBookingFields } from "@/lib/passes/series-pass";
-import { sendEpassiPassEmail, type EpassiPassMail } from "@/lib/email/send-epassi";
+import { sendEpassiPassEmail } from "@/lib/email/send-epassi";
+import type { EpassiPassDetails } from "@/components/emails/EpassiPass";
 
 /**
  * Bekräftelse av klippkort betalda via Epassi.
@@ -54,10 +55,11 @@ async function loadForOwner(bookingId: string) {
 const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || "https://usha.se").replace(/\/$/, "");
 
 /** Mejlar köparen om köpet har en adress. Ett misslyckat mejl stoppar inte bekräftelsen. */
-async function mailBuyer(booking: Booking, mail: Omit<EpassiPassMail, "to" | "name" | "customerId" | "ticketUrl">) {
+async function mailBuyer(booking: Booking, cardName: string, details: EpassiPassDetails) {
   if (!booking.guest_email) return;
   await sendEpassiPassEmail({
-    ...mail,
+    ...details,
+    cardName,
     to: booking.guest_email,
     name: booking.guest_name || booking.guest_email,
     customerId: booking.customer_id,
@@ -83,16 +85,22 @@ export async function confirmEpassiPass(formData: FormData): Promise<void> {
   // Giltighetstiden räknas från bekräftelsen — det är då kortet blir
   // användbart — inte från när kunden tryckte på knappen.
   const pass = passBookingFields(booking.sessions_total, now);
+  if (!("pass_expires_at" in pass) || !pass.pass_expires_at) return;
+  const priceOre = Math.round(listing.price * 100);
 
   const { data: updated } = await admin
     .from("bookings")
     .update({
       status: "confirmed",
-      amount_paid: Math.round(listing.price * 100),
+      amount_paid: priceOre,
       // Samma provision som kortkassan, även på Ushas egna kvällar (Pablo 2026-12-03).
-      platform_fee_amount: platformCommissionOre(Math.round(listing.price * 100), 1),
+      platform_fee_amount: platformCommissionOre(priceOre, 1),
+      // Ångerfristen räknas från created_at (withdrawal.ts). Den vilande
+      // bokningen skapades när kunden tryckte i köpboxen, kanske före själva
+      // köpet. Fristen börjar därför nu, som i den automatiska vägen.
+      created_at: now.toISOString(),
       scheduled_at: now.toISOString(),
-      ...("pass_expires_at" in pass ? { pass_expires_at: pass.pass_expires_at } : {}),
+      pass_expires_at: pass.pass_expires_at,
       updated_at: now.toISOString(),
     })
     .eq("id", booking.id)
@@ -111,11 +119,13 @@ export async function confirmEpassiPass(formData: FormData): Promise<void> {
       link: `/biljett/${booking.id}`,
     });
   }
-  await mailBuyer(booking, {
+  await mailBuyer(booking, listing.title, {
     outcome: "confirmed",
-    cardName: listing.title,
-    sessions: booking.sessions_total,
-    expiresAt: "pass_expires_at" in pass && pass.pass_expires_at ? new Date(pass.pass_expires_at) : null,
+    sessions: pass.sessions_total,
+    priceOre,
+    orderRef: null,
+    issuedAt: now,
+    expiresAt: new Date(pass.pass_expires_at),
   });
 
   revalidatePath("/app/epassi");
@@ -153,12 +163,7 @@ export async function rejectEpassiPass(formData: FormData): Promise<void> {
       link: "/app/tickets",
     });
   }
-  await mailBuyer(booking, {
-    outcome: "rejected",
-    cardName: listing?.title ?? "",
-    sessions: booking.sessions_total,
-    expiresAt: null,
-  });
+  await mailBuyer(booking, listing?.title ?? "", { outcome: "rejected" });
 
   revalidatePath("/app/epassi");
 }

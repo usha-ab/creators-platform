@@ -38,10 +38,16 @@ describe("villkoren punkt 7: ikraftträdande för näringsidkare", () => {
       for (const k of Object.keys(messages.refundPolicy) as (keyof typeof messages.refundPolicy)[]) {
         expect(refund(k)).not.toMatch(/[{}]/);
       }
-      expect(terms("lastUpdated")).toContain("2026");
+      expect(terms("lastUpdated")).toMatch(/20\d\d/);
       expect(refund("lastUpdated")).toBe(terms("lastUpdated"));
     });
   }
+
+  it("punkt 5 säger att fristen för Epassi-kort räknas från utfärdandet", () => {
+    expect(sv.terms.s5Body).toContain("14 dagar från köpdagen. För kort köpta via Epassi räknar vi de 14 dagarna från den dag kortet utfärdas.");
+    expect(en.terms.s5Body).toContain("14 days from the date of purchase. For passes bought via Epassi, we count the 14 days from the day the pass is issued.");
+    expect(es.terms.s5Body).toContain("14 días desde la fecha de compra. Para los bonos comprados a través de Epassi, contamos los 14 días desde el día en que se emite el bono.");
+  });
 
   it("datumet är en platshållare eller ett ÅÅÅÅ-MM-DD-datum", () => {
     expect(TERMS_S7_BUSINESS_EFFECTIVE_DATE).toMatch(/^(\[DATUM\]|\d{4}-\d{2}-\d{2})$/);

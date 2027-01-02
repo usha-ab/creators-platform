@@ -121,13 +121,18 @@ const JOBS = [
   // delats. Måndag morgon, så att veckans fel hinner rättas före helgens
   // kvällar. Mejlar bara när den hittar något.
   { name: "weekly-check", desc: "Veckokontroll av evenemang", atHour: 7, onWeekday: 1 },
+  // Kontrollmejlet för friskvårdsordrarna går samma väg som portalernas mejl.
+  // Har det inte kommit fram två timmar senare svarar kontrollen 503 och larmar
+  // här. Båda är tysta när FRISKVARD_AUTO är av.
+  { name: "friskvard-heartbeat?task=send", desc: "Friskvårdsordrar: skicka kontrollmejlet", atHour: 7 },
+  { name: "friskvard-heartbeat?task=check", desc: "Friskvårdsordrar: nådde kontrollmejlet plattformen?", atHour: 9 },
   // CSP-rapporter raderas efter 30 dagar. De är felsökning, inte underlag, och
   // växte obegränsat. Gästbokningar rörs inte: namnet på en biljett är vem
   // biljetten gäller. Kl 03 när ingen handlar.
   // Volontären påminns att checka in när passet börjar. Varje timme: passen
   // börjar på hela och halva timmar, fönstret i rutten täcker båda.
   // taxi-checkin-reminders körs som Vercel cron (vercel.json), inte härifrån.
-  { name: "data-retention", desc: "Gallring av gästuppgifter och CSP-rapporter", atHour: 3 },
+  { name: "data-retention", desc: "Gallring av friskvårdsordrar och CSP-rapporter", atHour: 3 },
 ] as const;
 
 async function runJob(env: Env, path: string): Promise<{ ok: boolean; detail: string }> {
